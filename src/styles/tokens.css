@@ -39,7 +39,7 @@
   --step-4: clamp(2.8rem, 2rem + 4vw, 5.6rem);
 
   --radius: 14px;
-  --radius-lg: 22px;
+  --radius-lg: 20px; /* glass cards, as in the Apple Liquid Glass rules */
   --max: 1200px;
   --gutter: clamp(1.25rem, 4vw, 3rem);
   --ease: cubic-bezier(0.22, 1, 0.36, 1);

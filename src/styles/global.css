@@ -34,73 +34,136 @@ img, svg { max-width: 100%; display: block; }
 .label .dot { display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: currentColor; margin-right: 0.5em; vertical-align: middle; }
 .lead { font-size: var(--step-1); color: var(--ink-2); max-width: 46ch; line-height: 1.5; }
 .muted { color: var(--ink-3); }
-.glass {
-  background: var(--glass);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-lg);
-  backdrop-filter: blur(14px) saturate(1.2);
-  -webkit-backdrop-filter: blur(14px) saturate(1.2);
-}
-/* ---- Liquid glass, iOS style: see-through, catches the light, bounces when pressed ---- */
+/* ---- Liquid glass ----
+   Built to the Apple Liquid Glass rules, on a dark sky: glossy surfaces with a soft top-to-bottom
+   gradient, a hairline light border, a thick edge that catches the light, and a soft ambient shadow.
+   Cards are glass slabs (20px corners), buttons are glossy pills, fields sit inset.
+   In Chromium on a desktop, scripts/glass.ts also bends whatever is behind the edges, like a lens. */
 @property --flash { syntax: '<number>'; inherits: true; initial-value: 0; }
 @property --glow { syntax: '<number>'; inherits: true; initial-value: 0; }
-.liquid, .btn {
-  --gx: 50%; --gy: -30%; --px: 50%; --py: 50%; --angle: 200deg; --tint: 255 255 255; --tint-a: 0.06;
+@property --lg-refract { syntax: '*'; inherits: false; }
+@property --tint-a { syntax: '<number>'; inherits: true; initial-value: 0.07; }
+
+/* slabs: cards, panels, sheets */
+.glass {
+  background:
+    linear-gradient(180deg, rgb(255 255 255 / 0.085) 0%, rgb(255 255 255 / 0.03) 34%, rgb(255 255 255 / 0.012) 72%, rgb(255 255 255 / 0.035) 100%),
+    rgb(14 16 26 / 0.5);
+  border: 1px solid rgb(255 255 255 / 0.1);
+  border-radius: var(--radius-lg);
+  -webkit-backdrop-filter: blur(24px) saturate(1.7);
+  backdrop-filter: blur(24px) saturate(1.7);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.16),
+    inset 0 -1px 0 rgb(255 255 255 / 0.05),
+    inset 0 26px 34px -30px rgb(255 255 255 / 0.2),
+    inset 0 -18px 30px -26px rgb(0 0 0 / 0.4),
+    0 1px 2px rgb(0 0 0 / 0.3),
+    0 24px 48px -20px rgb(0 0 0 / 0.6);
+}
+
+/* pills: buttons (.liquid, .btn) and glass bars that hold links (.glass-bar) */
+.liquid, .btn, .glass-bar {
+  --gx: 50%; --gy: -30%; --px: 50%; --py: 50%; --angle: 200deg;
+  --tint: 255 255 255; --tint-a: 0.07; --lg-blur: 14px;
   position: relative; isolation: isolate;
   color: #fff;
   border: 0;
   background:
-    linear-gradient(180deg, rgb(255 255 255 / 0.17) 0%, rgb(255 255 255 / 0.05) 46%, rgb(255 255 255 / 0.015) 54%, rgb(255 255 255 / 0.07) 100%),
-    rgb(var(--tint) / var(--tint-a));
-  -webkit-backdrop-filter: blur(18px) saturate(190%) brightness(1.08);
-  backdrop-filter: blur(18px) saturate(190%) brightness(1.08);
+    radial-gradient(130% 85% at 50% -18%, rgb(255 255 255 / 0.28), rgb(255 255 255 / 0.06) 55%, transparent 72%),
+    linear-gradient(180deg, rgb(255 255 255 / 0.1), rgb(255 255 255 / 0.02) 55%, rgb(255 255 255 / 0.06)),
+    linear-gradient(rgb(var(--tint) / var(--tint-a)), rgb(var(--tint) / var(--tint-a))),
+    rgb(12 14 24 / 0.3);
+  -webkit-backdrop-filter: blur(14px) saturate(1.9) brightness(1.06);
+  backdrop-filter: var(--lg-refract,) blur(var(--lg-blur)) saturate(1.9) brightness(1.06);
   box-shadow:
-    inset 0 1px 0 0 rgb(255 255 255 / 0.55),
-    inset 0 -1px 0 0 rgb(255 255 255 / 0.14),
-    inset 0 0 0 1px rgb(255 255 255 / 0.09),
-    inset 0 12px 16px -14px rgb(255 255 255 / 0.45),
-    inset 0 -10px 18px -16px rgb(255 255 255 / 0.3),
-    0 12px 30px -12px rgb(0 0 0 / 0.65),
-    0 2px 6px -2px rgb(0 0 0 / 0.45);
-  transition: transform 0.5s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.3s var(--ease), background 0.3s var(--ease), --flash 0.75s ease-out, --glow 0.35s ease-out;
+    inset 0 1px 0.5px rgb(255 255 255 / 0.6),
+    inset 0 -1px 0.5px rgb(255 255 255 / 0.2),
+    inset 0 0 0 0.5px rgb(255 255 255 / 0.18),
+    inset 0 10px 14px -10px rgb(255 255 255 / 0.32),
+    inset 0 -8px 14px -10px rgb(255 255 255 / 0.16),
+    0 1px 2px rgb(0 0 0 / 0.35),
+    0 10px 26px -10px rgb(0 0 0 / 0.6);
+  transition: transform 0.5s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.3s var(--ease), --tint-a 0.3s var(--ease), --flash 0.75s ease-out, --glow 0.35s ease-out;
 }
+/* where the edges bend the light, the middle stays clear (a bar over scrolling text keeps a little frost) */
+.lg-refract :is(.liquid, .btn) { --lg-blur: 2px; }
+.lg-refract .glass-bar { --lg-blur: 7px; }
 /* the light: a soft spot that follows the pointer, plus a flash where you press */
-.liquid::before, .btn::before {
+.liquid::before, .btn::before, .glass-bar::before {
   content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; z-index: -1;
   background:
     radial-gradient(circle at var(--px) var(--py), rgb(255 255 255 / calc(0.45 * var(--flash))), transparent calc(12% + 60% * var(--flash))),
-    radial-gradient(150px circle at var(--gx) var(--gy), rgb(255 255 255 / calc(0.05 + 0.2 * var(--glow))), transparent 70%);
+    radial-gradient(150px circle at var(--gx) var(--gy), rgb(255 255 255 / calc(0.04 + 0.18 * var(--glow))), transparent 70%);
 }
 /* the rim: brightest on the side facing the light */
-.liquid::after, .btn::after {
+.liquid::after, .btn::after, .glass-bar::after {
   content: ''; position: absolute; inset: 0; border-radius: inherit; padding: 1px; pointer-events: none;
-  background: conic-gradient(from var(--angle), rgb(255 255 255 / 0.9), rgb(255 255 255 / 0.14) 22%, rgb(255 255 255 / 0.04) 50%, rgb(255 255 255 / 0.32) 78%, rgb(255 255 255 / 0.9));
+  background: conic-gradient(from var(--angle), rgb(255 255 255 / 0.95), rgb(255 255 255 / 0.16) 20%, rgb(255 255 255 / 0.04) 50%, rgb(255 255 255 / 0.36) 80%, rgb(255 255 255 / 0.95));
   -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
   -webkit-mask-composite: xor;
   mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
   mask-composite: exclude;
-  opacity: calc(0.4 + 0.45 * var(--glow));
+  opacity: calc(0.38 + 0.5 * var(--glow));
 }
-.liquid:hover, .btn:hover { --tint-a: 0.11; }
+.liquid:hover, .btn:hover { --tint-a: 0.13; }
 .liquid.is-pressed, .btn.is-pressed { transform: scale(0.955); --flash: 1; transition: transform 0.14s ease-out, --flash 0.05s linear; }
 .liquid.is-bounce, .btn.is-bounce { animation: liquid-bounce 0.7s cubic-bezier(0.3, 1.45, 0.5, 1); }
 @keyframes liquid-bounce { 0% { transform: scale(0.955); } 38% { transform: scale(1.045); } 68% { transform: scale(0.99); } 100% { transform: scale(1); } }
-/* coloured glass for the main action */
+
+/* coloured glass for the main action: still glossy, still see-through at the rim */
 .liquid--tint, .btn--primary {
-  --tint: 123 140 255; --tint-a: 0.72;
+  --tint: 126 140 255; --tint-hi: 172 184 255; --tint-a: 0.9;
   color: #060714; font-weight: 600;
+  background:
+    radial-gradient(130% 85% at 50% -18%, rgb(255 255 255 / 0.42), rgb(255 255 255 / 0.08) 55%, transparent 72%),
+    linear-gradient(180deg, rgb(var(--tint-hi) / var(--tint-a)), rgb(var(--tint) / var(--tint-a)));
   box-shadow:
-    inset 0 1px 0 0 rgb(255 255 255 / 0.7),
-    inset 0 -1px 0 0 rgb(255 255 255 / 0.25),
-    inset 0 12px 16px -12px rgb(255 255 255 / 0.6),
-    0 10px 30px -10px rgb(123 140 255 / 0.55),
-    0 2px 6px -2px rgb(0 0 0 / 0.45);
+    inset 0 1px 0.5px rgb(255 255 255 / 0.8),
+    inset 0 -1px 0.5px rgb(255 255 255 / 0.35),
+    inset 0 0 0 0.5px rgb(255 255 255 / 0.3),
+    inset 0 10px 14px -10px rgb(255 255 255 / 0.55),
+    inset 0 -8px 14px -10px rgb(40 50 170 / 0.5),
+    0 1px 2px rgb(0 0 0 / 0.35),
+    0 10px 28px -10px rgb(123 140 255 / 0.6);
 }
-.liquid--tint:hover, .btn--primary:hover { --tint-a: 0.85; }
-/* a glass field: no bounce, a focus ring instead */
-.liquid--field { --tint: 10 12 22; --tint-a: 0.42; }
+.liquid--tint:hover, .btn--primary:hover { --tint-a: 0.98; }
+
+/* a glass field sits inset: shaded under the top lip, lit along the bottom; no bounce, a focus ring instead */
+.liquid--field {
+  --tint: 6 8 16; --tint-a: 0.5;
+  background:
+    linear-gradient(180deg, rgb(0 0 0 / 0.24), rgb(0 0 0 / 0) 62%),
+    rgb(var(--tint) / var(--tint-a));
+  box-shadow:
+    inset 0 2px 6px rgb(0 0 0 / 0.55),
+    inset 0 -1px 0.5px rgb(255 255 255 / 0.24),
+    inset 0 0 0 0.5px rgb(255 255 255 / 0.16),
+    0 1px 0 rgb(255 255 255 / 0.06),
+    0 10px 26px -12px rgb(0 0 0 / 0.6);
+}
+.liquid--field:hover { --tint-a: 0.55; }
 .liquid--field.is-pressed, .liquid--field.is-bounce { transform: none; animation: none; --flash: 0; }
-.liquid--field:focus-within { box-shadow: inset 0 1px 0 0 rgb(255 255 255 / 0.5), inset 0 0 0 1px rgb(123 140 255 / 0.6), 0 0 0 4px rgb(123 140 255 / 0.18), 0 12px 30px -12px rgb(0 0 0 / 0.65); }
+.liquid--field:focus-within {
+  box-shadow:
+    inset 0 2px 6px rgb(0 0 0 / 0.55),
+    inset 0 -1px 0.5px rgb(255 255 255 / 0.24),
+    inset 0 0 0 1px rgb(123 140 255 / 0.65),
+    0 0 0 4px rgb(123 140 255 / 0.18),
+    0 10px 26px -12px rgb(0 0 0 / 0.6);
+}
+
+/* Reduce Transparency (and very old browsers): solid surfaces that keep the same shapes */
+@media (prefers-reduced-transparency: reduce) {
+  .glass { background: rgb(20 22 32); -webkit-backdrop-filter: none; backdrop-filter: none; }
+  .liquid, .btn, .glass-bar { background: linear-gradient(180deg, rgb(52 56 72), rgb(34 37 50)); -webkit-backdrop-filter: none; backdrop-filter: none; }
+  .liquid--tint, .btn--primary { background: linear-gradient(180deg, rgb(172 184 255), rgb(126 140 255)); }
+  .liquid--field { background: rgb(14 16 24); }
+}
+@media (prefers-contrast: more) {
+  .glass { border-color: rgb(255 255 255 / 0.35); }
+  .liquid, .btn, .glass-bar { box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.55), 0 10px 26px -10px rgb(0 0 0 / 0.6); }
+}
 .btn {
   display: inline-flex; align-items: center; gap: 0.5em;
   padding: 0.8em 1.3em; border-radius: 999px;
