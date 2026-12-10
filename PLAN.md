@@ -28,6 +28,48 @@
 4. **"Flatten" toggle:** switches to a 2D timeline or list view. This is the default on mobile when the device is low-powered, for `prefers-reduced-motion`, and when JavaScript is off.
 5. **Ask the galaxy:** the chat is always available in the corner and answers questions about any company.
 
+### 1b. Janakan's galaxy, mapped from the CV and the current site
+
+Drafts are in `src/content/companies/*.md`. Fields still marked `TODO` need Janakan's input.
+
+| Region | Object | Company | Role | Years |
+|---|---|---|---|---|
+| **Galactic core** | Brightest star | **We Are Designers** (WAD International) | Chief of Operations & Lead Product Designer | 2026– |
+| **Inner arm: ventures** (founder layer) | Large coloured stars | **AAMA**, Aadhi Media Agency | Owner | ?– |
+| | | **Ravana Industries** (Vettri) | Lead Product Designer / founder? | ?– |
+| | | **German.lk** | ? | ?– |
+| **Outer arm: where I learned to build** | Smaller white stars, placed by date | Platform One | Senior UI/UX Designer | 2025–26 |
+| | | Pelican Cube | Senior UI/UX Designer | 2024–25 |
+| | | Amplifyn | Senior UI/UX Designer (mentored a team of 5) | 2024 |
+| | | Cryptware (YZ Pay: 10k users, 20% month-on-month growth) | Product Manager (UX) | 2023–24 |
+| | | Zapmii (intern → consultant) | UI/UX Consultant | 2021–23 |
+| **Edge of the galaxy** | "First light" | Colour The North (LKR 1M raised) | Project Lead | 2019 |
+| **Observatories** | Small stations | SLIIT BSc (2023), University of Moratuwa MBA (in progress) | | |
+| **Nebula** (`/now`) | | The AAMA News daily bilingual workflow, the Vettri App Store launch | | |
+
+**Constellation lines** (skills shared across companies):
+- *Design systems*: Zapmii → Cryptware → Platform One → WAD
+- *0→1 builds*: Cryptware/YZ Pay → Ravana/Vettri → AAMA → German.lk
+- *Government*: Pelican Cube → WAD
+- *Team leadership*: Colour The North → Amplifyn → WAD
+
+**The story the galaxy tells:** from community organiser, to designer, to product lead, to operator, to founder.
+
+### 1c. What carries over from the current janakan.xyz
+
+The current site is a light "bento" card grid built with Next.js, with an owner edit mode. We keep its content and replace the look.
+
+| Keep | Where it goes |
+|---|---|
+| "I design how AI behaves." | A secondary line in the About page and the chat intro; the headline becomes founder-focused (see `src/data/site.json`) |
+| "Now: rebuilding We Are Designers, MBA" | `/now` and the home hero |
+| My Companies cards (WAD, Ravana, German.lk, AAMA) | Become the core and inner-arm star systems |
+| 4 testimonials | `src/content/testimonials/` (copied word for word) |
+| 5 case studies (Insurance dashboard, Mobitel, BOC, Project timeline, Vettri) | **Not shown as projects.** Vettri moves into Ravana Industries. The others become "selected work" links inside the company where they were done (company to be confirmed), or are dropped. |
+| hello@janakan.xyz, booking link, social links | Contact page, footer and chat hand-off |
+| UI/UX course (Triangle Courses) | About page, under "Teaching" |
+| Referral links (Mobbin, Claude, Setapp, Explee) | A small "Tools I use" block on `/now`, or dropped (Janakan decides) |
+
 ---
 
 ## 2. Sitemap
@@ -196,8 +238,12 @@ public/          (fonts, textures, og)
 ---
 
 ## 7. Still needed from Janakan
-1. **CV** (PDF or pasted text). This is the main input.
-2. **Which company is the "core"?** That is, the current company this site is tied to, with its name and website.
-3. Any companies or numbers that must stay private.
-4. Logos for each company (SVG preferred) and a portrait photo.
-5. Is DNS for janakan.xyz already on Cloudflare?
+1. ~~CV~~ ✅ received. ~~Core company~~ ✅ We Are Designers (assumed from "Now: rebuilding We Are Designers"; confirm).
+2. **Ravana Industries and German.lk:** your role (founder?), start dates and what you built. German.lk is not in the CV.
+3. **AAMA:** start date and any numbers you can share.
+4. **WAD:** OK to name the national Super App / Government Design System publicly? Any NDA limits?
+5. **Headline:** choose one from `src/data/site.json`, or write your own.
+6. Which company were the Mobitel, BOC, Insurance and Project Timeline case studies done at? Keep them as links, or drop them?
+7. Keep the referral links?
+8. Logos (SVG) for every company, and a portrait photo.
+9. **Hosting:** the current site is Next.js (probably on Vercel). Move to Astro + Cloudflare Pages as planned, or stay on Next.js? Either works for the 3D galaxy and the chat.

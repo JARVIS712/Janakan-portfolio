@@ -1,0 +1,42 @@
+{
+  "name": "Janakan Mahendrarajah",
+  "domain": "janakan.xyz",
+  "positioning": {
+    "eyebrow": "Founder · Operator · Product designer",
+    "headline": "I build companies, and the products inside them.",
+    "alternatives": [
+      "From the first design file to the operating plan.",
+      "I design how AI behaves, and how companies run."
+    ],
+    "summary": "Chief of Operations at We Are Designers, owner of AAMA, and builder of ventures across media, consumer apps and education. 5+ years in software across government, B2B SaaS, fintech and e-commerce."
+  },
+  "now": "Rebuilding We Are Designers and pursuing an MBA in IT at the University of Moratuwa.",
+  "location": "Colombo, Sri Lanka",
+  "email": "hello@janakan.xyz",
+  "booking": { "label": "Book a 60-minute 1:1", "url": "https://calendar.app.google/dtNBrbFedZGAuqmo6" },
+  "social": {
+    "linkedin": "https://www.linkedin.com/in/janakanmahendrarajah/",
+    "github": "https://github.com/JARVIS712",
+    "x": "https://twitter.com/mahejanakan",
+    "instagram": "https://www.instagram.com/mahe_ux"
+  },
+  "education": [
+    { "degree": "MBA in Information Technology", "school": "University of Moratuwa", "years": "2026–2027 (in progress)" },
+    { "degree": "BSc (Hons) IT, Interactive Media", "school": "SLIIT", "years": "2023" }
+  ],
+  "teaching": [
+    { "label": "UI/UX Design for Web & Mobile", "url": "https://trianglecourses.com/ui-ux/" }
+  ],
+  "skills": {
+    "Leadership & operations": ["Business transformation", "Organisational design", "Team building", "Mentoring", "Stakeholder management", "Agile/Scrum"],
+    "Business growth": ["Government tenders", "Enterprise business development", "Strategic partnerships"],
+    "Technology & product": ["Product strategy", "AI-enabled products", "Design systems", "UX research", "Accessibility", "Multilingual products"],
+    "Tools": ["Figma", "Framer", "Webflow", "HTML/CSS", "Prompt engineering"]
+  },
+  "certifications": [
+    "Systems Design Foundations, Udemy, 2023",
+    "Complete Agile Scrum Fundamentals, Udemy, 2021",
+    "Fundamentals of Digital Marketing, Google, 2021"
+  ],
+  "_privacy": "Phone number and personal Hotmail from the CV are intentionally NOT included. The public contact is hello@janakan.xyz."
+}
