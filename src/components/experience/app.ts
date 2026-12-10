@@ -4,12 +4,16 @@ type Msg = { role: 'user' | 'assistant'; content: string };
 
 const SEEN_KEY = 'jx:seen-story';
 const VISITED_KEY = 'jx:visited';
+const VOLUME_KEY = 'jx:volume';
 
 type Voice = { src: string; segments: [number, number][] };
 type Sfx = { buffer: AudioBuffer; from: number };
+type Hum = { src: string; loop: number; from: number };
 
-const PAD = 0.22;
-const PAD_UNDER_VOICE = 0.1;
+/** The hum's level. On headphones it is about as loud as the synthesised pad it replaced. */
+const HUM = 0.6;
+/** Where the hum steps back to while the narration speaks. */
+const HUM_UNDER_VOICE = 0.27;
 
 /** Where a decoded sound really starts: mp3 decoders put a few milliseconds of silence in front. */
 function soundStart(buffer: AudioBuffer): number {
@@ -22,12 +26,18 @@ function soundStart(buffer: AudioBuffer): number {
 }
 
 /**
- * Soft ambient pad and a small chime, synthesised in the browser, plus the recorded narration and
- * the click sounds (made with ElevenLabs by scripts/sound-effects.mjs).
+ * The background hum (a loop cut from a longer track by scripts/hum-loop.py), a small chime, the
+ * recorded narration and the click sounds (made with ElevenLabs by scripts/sound-effects.mjs).
+ * Everything plays through one volume control.
  */
 class Ambience {
   private ctx?: AudioContext;
-  private master?: GainNode;
+  /** Every sound goes through this; the volume slider sets it. */
+  private out?: GainNode;
+  /** The hum's level, which steps back while the narration speaks. */
+  private humLevel?: GainNode;
+  private hum?: { loop: number; from: number; buffer: Promise<AudioBuffer | null> };
+  private volume = 1;
   private voiceBytes?: Promise<ArrayBuffer | null>;
   private voiceDecoded?: Promise<void>;
   private voice: AudioBuffer | null = null;
@@ -38,49 +48,106 @@ class Ambience {
   start() {
     if (!this.ctx) {
       this.ctx = new AudioContext();
-      this.master = this.ctx.createGain();
-      this.master.gain.value = 0;
-      const filter = this.ctx.createBiquadFilter();
-      filter.type = 'lowpass';
-      filter.frequency.value = 900;
-      filter.connect(this.master).connect(this.ctx.destination);
-      for (const [f, d] of [[110, -6], [164.81, 4], [220.5, 0], [329.6, 7]] as const) {
-        const o = this.ctx.createOscillator();
-        o.type = 'sine';
-        o.frequency.value = f;
-        o.detune.value = d;
-        const g = this.ctx.createGain();
-        g.gain.value = f > 300 ? 0.05 : 0.18;
-        const lfo = this.ctx.createOscillator();
-        lfo.frequency.value = 0.05 + Math.random() * 0.08;
-        const lg = this.ctx.createGain();
-        lg.gain.value = 0.06;
-        lfo.connect(lg).connect(g.gain);
-        o.connect(g).connect(filter);
-        o.start(); lfo.start();
-      }
+      this.out = this.ctx.createGain();
+      this.out.gain.value = this.volume;
+      this.out.connect(this.ctx.destination);
+      this.humLevel = this.ctx.createGain();
+      this.humLevel.gain.value = 0;
+      this.humLevel.connect(this.out);
+      this.playHum();
       this.decodeVoice();
     }
     void this.ctx.resume();
-    this.padTo(PAD, 1.2);
+    this.humTo(HUM, 1.2);
     this.on = true;
   }
 
   stop() {
     this.hush();
-    this.padTo(0, 0.4);
+    this.humTo(0, 0.4);
     this.on = false;
   }
 
-  private padTo(level: number, time: number, at = 0) {
-    if (!this.ctx || !this.master) return;
+  /** Sets the overall volume from the slider, 0 to 1. Squaring it makes the slider's steps sound even. */
+  setVolume(level: number) {
+    this.volume = level * level;
+    if (this.ctx && this.out) this.out.gain.setTargetAtTime(this.volume, this.ctx.currentTime, 0.05);
+  }
+
+  /** Downloads and decodes the hum ahead of time, so it can start the moment sound is turned on. */
+  loadHum({ src, loop, from }: Hum) {
+    if (this.hum) return;
+    let buffer: Promise<AudioBuffer | null>;
+    try {
+      const decoder = new OfflineAudioContext(2, 1, 44100);
+      buffer = fetch(src)
+        .then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(String(r.status)))))
+        .then((bytes) => decoder.decodeAudioData(bytes))
+        .catch(() => null);
+    } catch {
+      buffer = Promise.resolve(null);
+    }
+    this.hum = { loop, from, buffer };
+  }
+
+  /**
+   * Loops the hum. The file holds the loop and then its first second again, so playing from `from` and
+   * looping back to it never reaches either end of the file. If the hum can't be loaded, a soft
+   * synthesised pad plays instead.
+   */
+  private playHum() {
+    const ctx = this.ctx!;
+    const level = this.humLevel!;
+    const hum = this.hum;
+    void (hum?.buffer ?? Promise.resolve(null)).then((buffer) => {
+      if (!hum || !buffer || buffer.duration < hum.from + hum.loop) return this.synthPad();
+      const source = ctx.createBufferSource();
+      source.buffer = buffer;
+      source.loop = true;
+      source.loopStart = hum.from;
+      source.loopEnd = hum.from + hum.loop;
+      // it can arrive after sound was turned on, so it fades in
+      const fade = ctx.createGain();
+      fade.gain.value = 0;
+      fade.gain.setTargetAtTime(1, ctx.currentTime, 0.5);
+      source.connect(fade).connect(level);
+      source.start(0, hum.from);
+    });
+  }
+
+  /** The pad the site used before the hum, kept for when the hum can't be loaded. */
+  private synthPad() {
+    const ctx = this.ctx!;
+    const filter = ctx.createBiquadFilter();
+    filter.type = 'lowpass';
+    filter.frequency.value = 900;
+    filter.connect(this.humLevel!);
+    for (const [f, d] of [[110, -6], [164.81, 4], [220.5, 0], [329.6, 7]] as const) {
+      const o = ctx.createOscillator();
+      o.type = 'sine';
+      o.frequency.value = f;
+      o.detune.value = d;
+      const g = ctx.createGain();
+      g.gain.value = f > 300 ? 0.018 : 0.066;
+      const lfo = ctx.createOscillator();
+      lfo.frequency.value = 0.05 + Math.random() * 0.08;
+      const lg = ctx.createGain();
+      lg.gain.value = 0.022;
+      lfo.connect(lg).connect(g.gain);
+      o.connect(g).connect(filter);
+      o.start(); lfo.start();
+    }
+  }
+
+  private humTo(level: number, time: number, at = 0) {
+    if (!this.ctx || !this.humLevel) return;
     const t = this.ctx.currentTime + at;
-    if (!at) this.master.gain.cancelScheduledValues(t);
-    this.master.gain.setTargetAtTime(level, t, time);
+    if (!at) this.humLevel.gain.cancelScheduledValues(t);
+    this.humLevel.gain.setTargetAtTime(level, t, time);
   }
 
   chime() {
-    if (!this.on || !this.ctx || !this.master) return;
+    if (!this.on || !this.ctx || !this.out) return;
     const o = this.ctx.createOscillator();
     const g = this.ctx.createGain();
     o.type = 'sine';
@@ -88,7 +155,7 @@ class Ambience {
     g.gain.value = 0;
     g.gain.setTargetAtTime(0.08, this.ctx.currentTime, 0.01);
     g.gain.setTargetAtTime(0, this.ctx.currentTime + 0.08, 0.4);
-    o.connect(g).connect(this.ctx.destination);
+    o.connect(g).connect(this.out);
     o.start();
     o.stop(this.ctx.currentTime + 2);
   }
@@ -114,12 +181,12 @@ class Ambience {
   /** Plays one of the click sounds, if sound is on. Returns whether it played. */
   sfx(name: string, level = 1): boolean {
     const sound = this.sounds.get(name);
-    if (!this.on || !this.ctx || !sound) return false;
+    if (!this.on || !this.ctx || !this.out || !sound) return false;
     const source = this.ctx.createBufferSource();
     source.buffer = sound.buffer;
     const gain = this.ctx.createGain();
     gain.gain.value = level;
-    source.connect(gain).connect(this.ctx.destination);
+    source.connect(gain).connect(this.out);
     source.start(0, sound.from);
     return true;
   }
@@ -147,7 +214,7 @@ class Ambience {
 
   /** Says one line of the narration after `delay` seconds. Returns how long the line is, or 0 if it can't play. */
   say(from: number, to: number, delay: number): number {
-    if (!this.on || !this.ctx || !this.voice) return 0;
+    if (!this.on || !this.ctx || !this.out || !this.voice) return 0;
     this.hush();
     const length = Math.max(0, Math.min(to, this.voice.duration) - from);
     if (!length) return 0;
@@ -160,14 +227,14 @@ class Ambience {
     gain.gain.linearRampToValueAtTime(1, at + 0.02);
     gain.gain.setValueAtTime(1, Math.max(at + 0.02, at + length - 0.04));
     gain.gain.linearRampToValueAtTime(0, at + length);
-    source.connect(gain).connect(this.ctx.destination);
+    source.connect(gain).connect(this.out);
     source.start(at, from, length);
     const line = { source, gain };
     source.onended = () => { if (this.line === line) this.line = undefined; };
     this.line = line;
-    // the pad steps back while the voice speaks
-    this.padTo(PAD_UNDER_VOICE, 0.25);
-    this.padTo(PAD, 0.9, delay + length);
+    // the hum steps back while the voice speaks
+    this.humTo(HUM_UNDER_VOICE, 0.25);
+    this.humTo(HUM, 0.9, delay + length);
     return length;
   }
 
@@ -182,13 +249,15 @@ class Ambience {
     gain.gain.linearRampToValueAtTime(0, now + 0.04);
     try { source.stop(now + 0.05); } catch { /* not started yet */ }
     this.line = undefined;
-    if (this.on) this.padTo(PAD, 0.6);
+    if (this.on) this.humTo(HUM, 0.6);
   }
 }
 
 export function initExperience() {
-  const root = document.querySelector<HTMLElement>('[data-xp]');
-  if (!root) return;
+  const found = document.querySelector<HTMLElement>('[data-xp]');
+  if (!found) return;
+  // named again so the functions declared below know it is never null
+  const root: HTMLElement = found;
   if (!webglAvailable()) {
     document.documentElement.classList.add('no-xp');
     return;
@@ -203,6 +272,7 @@ export function initExperience() {
   const founders: string[] = JSON.parse(root.dataset.founders!);
   const voice: Voice | null = root.dataset.voice ? JSON.parse(root.dataset.voice) : null;
   const sfx: Record<string, string> | null = root.dataset.sfx ? JSON.parse(root.dataset.sfx) : null;
+  const hum: Hum | null = root.dataset.hum ? JSON.parse(root.dataset.hum) : null;
 
   const scene = new GalaxyScene($<HTMLCanvasElement>('.xp__canvas'), $('.xp__labels'), $('.xp__plabels'), defs);
   const audio = new Ambience();
@@ -212,6 +282,8 @@ export function initExperience() {
   const caption = $('[data-caption]');
   const panel = $('[data-panel]');
   const soundBtn = $('[data-sound]');
+  const volBox = $('[data-vol]');
+  const volume = $<HTMLInputElement>('[data-volume]');
   const toast = $('[data-toast]');
   const askForm = $<HTMLFormElement>('[data-ask]');
   const input = $<HTMLInputElement>('#ask-input');
@@ -230,13 +302,98 @@ export function initExperience() {
   // build the face and the brain while the visitor reads the gate
   setTimeout(() => void scene.prepare(), 300);
   if (sfx) setTimeout(() => audio.loadSfx(sfx), 700);
+  if (hum) setTimeout(() => audio.loadHum(hum), 900);
   if (voice) setTimeout(() => audio.loadVoice(voice.src), 1200);
   if (localStorage.getItem(SEEN_KEY)) $('[data-enter]').lastChild!.textContent = ' Watch the story again';
 
-  function setSound(on: boolean) {
-    if (on) audio.start(); else audio.stop();
-    soundBtn.setAttribute('aria-pressed', String(on));
+  /* ---------- sound & volume ---------- */
+
+  // the slider runs 0 to 100; this device remembers where it was left
+  const saved = Number(localStorage.getItem(VOLUME_KEY));
+  let level = localStorage.getItem(VOLUME_KEY) !== null && saved >= 0 && saved <= 100 ? saved : 100;
+
+  function showSound() {
+    volume.value = String(level);
+    volume.style.setProperty('--v', `${level}%`);
+    volume.setAttribute('aria-valuetext', `${level}%`);
+    soundBtn.setAttribute('aria-pressed', String(audio.on));
+    soundBtn.dataset.level = !audio.on || level === 0 ? '0' : level < 50 ? '1' : '2';
   }
+
+  function setSound(on: boolean) {
+    if (on) {
+      // turning sound on with the slider at zero would sound broken, so it comes back to a middle level
+      if (level === 0) level = 60;
+      audio.setVolume(level / 100);
+      if (hum) audio.loadHum(hum);
+      audio.start();
+    } else {
+      audio.stop();
+    }
+    showSound();
+  }
+
+  audio.setVolume(level / 100);
+  showSound();
+
+  // Mouse: the slider opens on hover and the speaker turns sound on and off.
+  // Touch: the first tap opens the slider (and turns sound on if it was off); the next tap turns sound
+  // on and off. Keyboard: the slider shows while focus is in the group.
+  let closeTimer = 0;
+  let pointer = '';
+  let byTouch = false;
+  const isOpen = () => volBox.classList.contains('is-open');
+  const closeVolume = () => {
+    clearTimeout(closeTimer);
+    byTouch = false;
+    volBox.classList.remove('is-open');
+  };
+  // `ms`: close again after this long, for a slider opened by touch
+  const openVolume = (ms = 0) => {
+    clearTimeout(closeTimer);
+    byTouch = ms > 0;
+    volBox.classList.add('is-open');
+    volBox.classList.remove('is-dismissed');
+    if (ms) closeTimer = window.setTimeout(closeVolume, ms);
+  };
+  volBox.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') openVolume(); });
+  volBox.addEventListener('pointerleave', (e) => {
+    if (e.pointerType !== 'mouse') return;
+    clearTimeout(closeTimer);
+    closeTimer = window.setTimeout(closeVolume, 350);
+  });
+  soundBtn.addEventListener('pointerdown', (e) => { pointer = e.pointerType; });
+  soundBtn.addEventListener('click', () => {
+    const touch = pointer === 'touch' || pointer === 'pen';
+    pointer = '';
+    if (touch && !isOpen()) {
+      if (!audio.on) setSound(true);
+      openVolume(4000);
+      return;
+    }
+    setSound(!audio.on);
+    if (touch) openVolume(4000);
+  });
+  volume.addEventListener('input', () => {
+    level = Number(volume.value);
+    audio.setVolume(level / 100);
+    if (level > 0 && !audio.on) setSound(true);
+    showSound();
+    // a slider opened by touch stays open while it's being moved
+    if (byTouch) openVolume(4000);
+  });
+  volume.addEventListener('change', () => localStorage.setItem(VOLUME_KEY, String(level)));
+  document.addEventListener('pointerdown', (e) => { if (isOpen() && !volBox.contains(e.target as Node)) closeVolume(); });
+  // Escape hides the slider, even while keyboard focus keeps it showing, until focus leaves the group
+  volBox.addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape') return;
+    closeVolume();
+    volBox.classList.add('is-dismissed');
+    if (document.activeElement === volume) soundBtn.focus();
+  });
+  volBox.addEventListener('focusout', (e) => {
+    if (!volBox.contains(e.relatedTarget as Node | null)) volBox.classList.remove('is-dismissed');
+  });
 
   let storyRun = 0;
 
@@ -247,6 +404,7 @@ export function initExperience() {
     gate.classList.add('is-gone');
     storyLayer.hidden = false;
     root.classList.remove('is-explore');
+    root.classList.add('is-story');
     if (voice && audio.on) {
       audio.loadVoice(voice.src);
       await audio.voiceReady(2000);
@@ -276,6 +434,7 @@ export function initExperience() {
     localStorage.setItem(SEEN_KEY, '1');
     gate.classList.add('is-gone');
     storyLayer.hidden = true;
+    root.classList.remove('is-story');
     caption.classList.remove('is-in');
     scene.explore();
     root.classList.add('is-explore');
@@ -286,7 +445,6 @@ export function initExperience() {
   $('[data-enter]').addEventListener('click', () => { setSound(true); audio.sfx('enter'); playStory(); });
   $$('[data-skip-story]').forEach((b) => b.addEventListener('click', enterExplore));
   $('[data-replay]').addEventListener('click', () => { close(); stopTour(); playStory(); });
-  soundBtn.addEventListener('click', () => setSound(!audio.on));
 
   /* ---------- progress & hidden star ---------- */
 
@@ -391,6 +549,68 @@ export function initExperience() {
   });
   $('.xp__canvas').addEventListener('pointerdown', stopTour);
 
+  /* ---------- hidden commands, for Star Trek fans ---------- */
+
+  // Type one anywhere on the page (or send it in the chat) once the galaxy is open.
+  type Egg = { reply: string; run?: () => void; scene?: boolean };
+  const warpEgg: Egg = { reply: 'Engage.', run: engage, scene: true };
+  const beamEgg: Egg = { reply: 'Energizing.', run: beamUp, scene: true };
+  const eggs: Record<string, Egg> = {
+    engage: warpEgg,
+    warp: warpEgg,
+    makeitso: { reply: 'Making it so.', run: makeItSo, scene: true },
+    beammeup: beamEgg,
+    beammeupscotty: beamEgg,
+    energize: beamEgg,
+    redalert: { reply: 'Red alert. Nothing is actually on fire.', run: redAlert },
+    livelongandprosper: { reply: 'Peace and long life. 🖖' },
+  };
+  const eggFor = (text: string): Egg | undefined => eggs[text.toLowerCase().replace(/[^a-z]/g, '')];
+
+  /** Fly to the ship first, so whatever happens next happens in view. */
+  function atShip(then: () => void) {
+    if (current === 'you') { then(); return; }
+    open('you');
+    window.setTimeout(then, matchMedia('(prefers-reduced-motion: reduce)').matches ? 250 : 2000);
+  }
+  function engage() {
+    stopTour();
+    if (current !== 'you') open('you');
+    const wait = scene.warp(); // the camera swings behind the ship first
+    if (wait !== null) window.setTimeout(() => audio.sfx('enter'), wait * 1000);
+  }
+  function beamUp() {
+    stopTour();
+    atShip(() => { if (scene.beam()) audio.sfx('enter'); });
+  }
+  function makeItSo() {
+    if (!touring) tourBtn.click();
+  }
+  function redAlert() {
+    root.classList.remove('is-red-alert');
+    void root.offsetWidth; // restart the pulse
+    root.classList.add('is-red-alert');
+    window.setTimeout(() => root.classList.remove('is-red-alert'), 3200);
+  }
+
+  let typed = '';
+  addEventListener('keydown', (e) => {
+    if (e.ctrlKey || e.metaKey || e.altKey || e.key.length !== 1 || e.key === ' ') return;
+    if ((e.target as Element | null)?.closest?.('input, textarea, select, [contenteditable="true"]')) return;
+    if (!/^[a-z]$/i.test(e.key)) { typed = ''; return; }
+    typed = (typed + e.key.toLowerCase()).slice(-20);
+    const word = Object.keys(eggs).find((w) => typed.endsWith(w));
+    if (!word) return;
+    typed = '';
+    const egg = eggs[word];
+    if (root.classList.contains('is-explore')) {
+      showToast(egg.reply);
+      egg.run?.();
+    } else if (word === 'engage' && !gate.classList.contains('is-gone')) {
+      $('[data-enter]').click(); // at the start, "engage" opens the galaxy like the button
+    }
+  });
+
   /* ---------- AI chat ---------- */
 
   const history_: Msg[] = [];
@@ -405,19 +625,32 @@ export function initExperience() {
     return el;
   }
 
+  function showChat(show: boolean) {
+    chat.hidden = !show;
+    root.classList.toggle('has-chat', show);
+    question.hidden = show;
+    chatToggle.hidden = false;
+    chatToggle.textContent = show ? 'Hide the conversation' : 'Show the conversation';
+  }
+
   async function ask(q: string) {
     q = q.trim();
     if (!q || busy) return;
     busy = true;
     stopTour();
     close();
-    chat.hidden = false;
-    root.classList.add('has-chat');
-    chatToggle.hidden = false;
-    chatToggle.textContent = 'Hide the conversation';
-    question.hidden = true;
-    history_.push({ role: 'user', content: q });
+    showChat(true);
     bubble('user', q);
+    // a few Star Trek commands are answered here, without the AI
+    const egg = eggFor(q);
+    if (egg) {
+      bubble('ai', egg.reply);
+      busy = false;
+      const run = egg.run;
+      if (run) window.setTimeout(() => { if (egg.scene) showChat(false); run(); }, 900);
+      return;
+    }
+    history_.push({ role: 'user', content: q });
     const out = bubble('ai', '');
     out.classList.add('is-typing');
     let text = '';
@@ -452,12 +685,7 @@ export function initExperience() {
     input.value = '';
     void ask(q);
   });
-  chatToggle.addEventListener('click', () => {
-    chat.hidden = !chat.hidden;
-    root.classList.toggle('has-chat', !chat.hidden);
-    question.hidden = !chat.hidden;
-    chatToggle.textContent = chat.hidden ? 'Show the conversation' : 'Hide the conversation';
-  });
+  chatToggle.addEventListener('click', () => showChat(Boolean(chat.hidden)));
   $$('[data-ask-about]').forEach((b) =>
     b.addEventListener('click', () => void ask(`Tell me about ${b.dataset.askAbout === 'Janakan' ? 'Janakan' : `Janakan's work at ${b.dataset.askAbout}`}.`)),
   );

@@ -1,7 +1,7 @@
 /**
  * The bodies that sit in the galaxy: a solar system for each company (a
  * coloured star with planets for what I did there), a nebula for "Now",
- * the galactic core for me, and a small spaceship for the visitor.
+ * and the galactic core for me. The visitor's ship is in ship.ts.
  */
 import * as THREE from 'three';
 import { GLSL_NOISE, rng } from './noise';
@@ -52,7 +52,7 @@ export interface Body {
   update(dt: number, time: number, moving: boolean, camera: THREE.Camera): void;
 }
 
-function pickSphere(radius: number, id: string) {
+export function pickSphere(radius: number, id: string) {
   const m = new THREE.Mesh(new THREE.SphereGeometry(radius, 12, 8), new THREE.MeshBasicMaterial({ visible: false }));
   m.userData.id = id;
   return m;
@@ -450,194 +450,5 @@ export class Nebula implements Body {
   }
   update(dt: number, _t: number, moving: boolean) {
     if (moving) this.cloud.rotation.y += dt * 0.03;
-  }
-}
-
-/* ------------------------------------------------------------------ */
-/* The visitor: a small futuristic ship heading into the galaxy.        */
-/* ------------------------------------------------------------------ */
-
-const exhaustVertex = /* glsl */ `
-varying float vT;
-varying float vAround;
-void main() {
-  vT = 1.0 - uv.y;
-  vAround = uv.x;
-  gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
-}
-`;
-const exhaustFragment = /* glsl */ `
-uniform float uTime;
-uniform float uOpacity;
-varying float vT;
-varying float vAround;
-void main() {
-  float flick = 0.85 + 0.15 * sin(uTime * 37.0 + vAround * 6.2831) * sin(uTime * 23.0);
-  float a = pow(vT, 1.6) * flick;
-  vec3 c = mix(vec3(0.25, 0.45, 2.2), vec3(1.6, 1.9, 3.0), pow(vT, 4.0));
-  gl_FragColor = vec4(c * a * uOpacity, 1.0);
-}
-`;
-
-export class Ship implements Body {
-  group = new THREE.Group();
-  pick: THREE.Mesh;
-  anchors: Anchor[] = [];
-  reach = 0.32;
-  readonly model = new THREE.Group();
-  private glows: { m: THREE.SpriteMaterial; base: number; blink?: number }[] = [];
-  private exhaust: THREE.ShaderMaterial;
-  private mats: THREE.Material[] = [];
-  private trail: THREE.Points;
-  private trailMat: THREE.PointsMaterial;
-  private fade = 1;
-  private emph = 1;
-
-  constructor(public def: SystemDef, glow: THREE.Texture, env: THREE.Texture | null) {
-    const hull = new THREE.MeshStandardMaterial({ color: 0x8e97a8, metalness: 0.9, roughness: 0.3, envMap: env, envMapIntensity: 0.32 });
-    const dark = new THREE.MeshStandardMaterial({ color: 0x161922, metalness: 0.7, roughness: 0.42, envMap: env, envMapIntensity: 0.25 });
-    const glass = new THREE.MeshStandardMaterial({ color: 0x08122a, metalness: 1, roughness: 0.06, envMap: env, envMapIntensity: 0.9, emissive: 0x1a3fa8, emissiveIntensity: 0.3 });
-    const light = new THREE.MeshBasicMaterial({ color: new THREE.Color(0.3, 0.55, 2.0) });
-    this.mats.push(hull, dark, glass, light);
-
-    // fuselage: a lathe profile from tail to nose, flattened
-    const prof = [
-      [0.0, -0.5], [0.06, -0.49], [0.085, -0.42], [0.095, -0.22], [0.09, 0.02], [0.074, 0.22], [0.046, 0.4], [0.016, 0.53], [0.0, 0.56],
-    ].map(([x, y]) => new THREE.Vector2(x, y));
-    const bodyGeo = new THREE.LatheGeometry(prof, 40).rotateX(Math.PI / 2).scale(1, 0.58, 1);
-    this.model.add(new THREE.Mesh(bodyGeo, hull));
-
-    // dorsal spine and belly plate
-    const spine = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.02, 0.5), dark);
-    spine.position.set(0, 0.05, -0.1);
-    this.model.add(spine);
-
-    // swept wings
-    const wing = (side: number) => {
-      const s = new THREE.Shape();
-      const pts: [number, number][] = [[0.07, 0.14], [0.36, -0.2], [0.385, -0.31], [0.07, -0.33]];
-      s.moveTo(pts[0][0] * side, pts[0][1]);
-      for (let i = 1; i < pts.length; i++) s.lineTo(pts[i][0] * side, pts[i][1]);
-      s.closePath();
-      const g = new THREE.ExtrudeGeometry(s, { depth: 0.012, bevelEnabled: true, bevelThickness: 0.004, bevelSize: 0.005, bevelSegments: 2 });
-      g.rotateX(Math.PI / 2).translate(0, 0.004, 0);
-      const m = new THREE.Mesh(g, hull);
-      m.rotation.z = side * -0.07;
-      this.model.add(m);
-      // dark leading-edge stripe and a glowing trim line
-      const trim = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.004, 0.006), light);
-      trim.position.set(side * 0.22, 0.012, -0.12);
-      trim.rotation.y = side * 0.84;
-      this.model.add(trim);
-      // tail fin, canted outward
-      const f = new THREE.Shape();
-      f.moveTo(0, 0);
-      f.lineTo(0.13, 0);
-      f.lineTo(0.04, 0.12);
-      f.lineTo(-0.01, 0.12);
-      f.closePath();
-      const fg = new THREE.ExtrudeGeometry(f, { depth: 0.008, bevelEnabled: false }).rotateY(-Math.PI / 2).translate(0.004, 0, 0);
-      const fin = new THREE.Mesh(fg, dark);
-      fin.position.set(side * 0.055, 0.03, -0.46);
-      fin.rotation.z = side * -0.38;
-      this.model.add(fin);
-      // engine nacelle with a glowing nozzle
-      const nac = new THREE.Mesh(new THREE.CylinderGeometry(0.034, 0.04, 0.24, 24).rotateX(Math.PI / 2), dark);
-      nac.position.set(side * 0.11, -0.004, -0.36);
-      this.model.add(nac);
-      const ringM = new THREE.Mesh(new THREE.TorusGeometry(0.031, 0.006, 10, 28), light);
-      ringM.position.set(side * 0.11, -0.004, -0.48);
-      this.model.add(ringM);
-      return new THREE.Vector3(side * 0.11, -0.004, -0.49);
-    };
-    const nozzles = [wing(1), wing(-1)];
-
-    // canopy
-    const canopy = new THREE.Mesh(new THREE.SphereGeometry(1, 32, 20), glass);
-    canopy.scale.set(0.046, 0.034, 0.13);
-    canopy.position.set(0, 0.038, 0.2);
-    this.model.add(canopy);
-
-    // exhaust plumes and glows
-    this.exhaust = new THREE.ShaderMaterial({
-      vertexShader: exhaustVertex,
-      fragmentShader: exhaustFragment,
-      uniforms: { uTime: { value: 0 }, uOpacity: { value: 1 } },
-      transparent: true,
-      depthWrite: false,
-      blending: THREE.AdditiveBlending,
-      side: THREE.DoubleSide,
-    });
-    for (const n of nozzles) {
-      const cone = new THREE.Mesh(new THREE.ConeGeometry(0.028, 0.26, 20, 1, true).rotateX(-Math.PI / 2), this.exhaust);
-      cone.position.copy(n).add(new THREE.Vector3(0, 0, -0.13));
-      cone.renderOrder = 7;
-      this.model.add(cone);
-      this.addGlow(glow, n, '#6f9dff', 0.22, 0.9);
-    }
-    // navigation lights
-    this.addGlow(glow, new THREE.Vector3(-0.385, 0.01, -0.3), '#ff3b3b', 0.07, 1, 0);
-    this.addGlow(glow, new THREE.Vector3(0.385, 0.01, -0.3), '#38ff7a', 0.07, 1, 0);
-    this.addGlow(glow, new THREE.Vector3(0, 0.06, -0.45), '#ffffff', 0.05, 1, 0.5);
-    this.addGlow(glow, new THREE.Vector3(0, 0.02, 0.56), '#bcd4ff', 0.06, 0.7);
-
-    // ion trail
-    const n = 360;
-    const tp = new Float32Array(n * 3);
-    const tc = new Float32Array(n * 3);
-    for (let i = 0; i < n; i++) {
-      const k = i / n;
-      tp.set([(i % 2 ? 0.11 : -0.11) * (1 - k * 0.5), -0.004, -0.58 - k * 1.5], i * 3);
-      const b = Math.pow(1 - k, 2.4) * 0.22;
-      tc.set([0.35 * b, 0.55 * b, 1.6 * b], i * 3);
-    }
-    const tg = new THREE.BufferGeometry();
-    tg.setAttribute('position', new THREE.BufferAttribute(tp, 3));
-    tg.setAttribute('color', new THREE.BufferAttribute(tc, 3));
-    this.trailMat = new THREE.PointsMaterial({ size: 0.06, map: glow, vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending });
-    this.trail = new THREE.Points(tg, this.trailMat);
-    this.trail.renderOrder = 6;
-    this.model.add(this.trail);
-
-    this.model.scale.setScalar(0.42);
-    this.group.add(this.model);
-    this.pick = pickSphere(0.3, def.id);
-    this.group.add(this.pick);
-  }
-
-  private addGlow(tex: THREE.Texture, at: THREE.Vector3, color: string, scale: number, base: number, blink?: number) {
-    const m = new THREE.SpriteMaterial({ map: tex, color: new THREE.Color(color).multiplyScalar(2), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending });
-    const s = new THREE.Sprite(m);
-    s.position.copy(at);
-    s.scale.setScalar(scale);
-    s.renderOrder = 7;
-    this.model.add(s);
-    this.glows.push({ m, base, blink });
-  }
-
-  /** Point the nose at a spot in the galaxy (in the parent's space). */
-  aim(target: THREE.Vector3) {
-    this.model.lookAt(target);
-  }
-
-  setFade(v: number) {
-    this.fade = v;
-    this.group.visible = v > 0.003;
-    this.model.scale.setScalar(0.42 * (0.6 + 0.4 * v));
-  }
-  setEmphasis(v: number) {
-    this.emph = v;
-  }
-
-  update(_dt: number, time: number, moving: boolean) {
-    const k = this.fade * (0.4 + 0.6 * this.emph);
-    this.exhaust.uniforms.uTime.value = moving ? time : 0;
-    this.exhaust.uniforms.uOpacity.value = k;
-    this.trailMat.opacity = k;
-    for (const g of this.glows) {
-      const on = g.blink === undefined ? 1 : (Math.sin((time + g.blink) * 3.1) > 0.55 ? 1 : 0.12);
-      g.m.opacity = g.base * k * on;
-    }
-    if (moving) this.model.position.y = Math.sin(time * 0.9) * 0.025;
   }
 }

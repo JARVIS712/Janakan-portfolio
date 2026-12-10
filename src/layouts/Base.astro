@@ -65,6 +65,8 @@ const jsonLd = {
     {!bare && <Footer />}
     <script>
       import '../scripts/glass';
+      console.info('%c🖖 Live long and prosper.', 'font: 600 15px system-ui, sans-serif; color: #9db6ff');
+      console.info('You opened the console, so you probably build things too. Say hello: hello@janakan.xyz\nOn the home page, try typing “engage”.');
       const io = new IntersectionObserver((entries) => {
         for (const e of entries) if (e.isIntersecting) { e.target.classList.add('is-in'); io.unobserve(e.target); }
       }, { rootMargin: '0px 0px -10% 0px' });

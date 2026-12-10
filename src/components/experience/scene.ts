@@ -16,7 +16,8 @@ import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment
 import { MorphStars } from './stars';
 import { galaxyShape, pointShape, swirlShape, portraitShape, brainShape, brainPoint, BRAIN_CENTER, type Shape } from './shapes';
 import { GalaxyFX } from './galaxy-fx';
-import { StarSystem, Core, Nebula, Ship, type Body, type SystemDef } from './systems';
+import { StarSystem, Core, Nebula, type Body, type SystemDef } from './systems';
+import { Ship } from './ship';
 import { glowTexture } from './textures';
 
 export type { SystemDef } from './systems';
@@ -79,11 +80,16 @@ export function pickTier(): Tier {
 
 type LabelSide = 'r' | 'l' | 'b' | 't';
 const LABEL_SIDES: LabelSide[] = ['r', 'l', 'b', 't'];
+/** A planet label can also sit off a planet's corners, which leaves more room in a crowded system. */
+type PlanetSide = LabelSide | 'tr' | 'br' | 'tl' | 'bl';
+const PLANET_SIDES: PlanetSide[] = ['r', 'l', 'tr', 'br', 'tl', 'bl', 'b', 't'];
 
 /** Bloom as [strength, radius, threshold]. */
 type Glow = [number, number, number];
 /** Light bloom on the galaxy, so its arms and dust lanes stay sharp, as in a photograph. */
 const GLOW_PHOTO: Glow = [0.35, 0.35, 0.45];
+/** How long the camera takes to swing behind the ship before it jumps to warp. */
+const CHASE_SECS = 2;
 /** Stronger, wider bloom for the star portrait, the brain and the single star. */
 const glowSoft = (strength: number): Glow => [strength, 0.5, 0.24];
 
@@ -133,11 +139,14 @@ export class GalaxyScene {
   private raycaster = new THREE.Raycaster();
   private timer = new THREE.Timer();
   private reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  private warpPlan: { stage: 'chase' | 'jump' | 'return'; t: number } | null = null;
   private tmp = new THREE.Vector3();
   private tmp2 = new THREE.Vector3();
   /** Label sizes, read once; and which side of its star each label sits on. */
   private labelSizes = new WeakMap<HTMLElement, [number, number]>();
   private labelSide = new Map<string, LabelSide>();
+  private planetSide = new WeakMap<HTMLElement, PlanetSide>();
+  private tucked = new WeakSet<HTMLElement>();
 
   constructor(
     private canvas: HTMLCanvasElement,
@@ -199,7 +208,11 @@ export class GalaxyScene {
             el.textContent = a.name;
             if (a.sub) {
               const small = document.createElement('small');
-              small.textContent = a.sub;
+              a.sub.split(' · ').forEach((part, i) => {
+                const piece = document.createElement('span');
+                piece.textContent = part;
+                small.append(...(i ? [' ', piece] : [piece]));
+              });
               el.append(small);
             }
             planetLayer.append(el);
@@ -452,6 +465,58 @@ export class GalaxyScene {
     if (b) this.setPose(this.focusPose(b), 2.0);
   }
 
+  /**
+   * Easter egg: swing round behind the visitor's ship, watch it jump to warp towards the core,
+   * then come back round to see it drop out of warp. Returns the seconds until the jump, or null.
+   */
+  warp(): number | null {
+    const ship = this.ship();
+    if (!ship || ship.warping || this.warpPlan || this.mode !== 'explore') return null;
+    if (this.reduce) return ship.warp(true) ? 0 : null;
+    this.warpPlan = { stage: 'chase', t: 0 };
+    this.setPose(this.chasePose(ship), CHASE_SECS);
+    return CHASE_SECS;
+  }
+
+  /** Behind the ship and a little to one side, looking past it towards the core. */
+  private chasePose(ship: Ship): Pose {
+    const p = this.focusPose(ship);
+    p.azim = Math.atan2(p.target.x, p.target.z) + 4 * DEG;
+    p.elev = 11 * DEG;
+    p.dist *= 1.15;
+    p.panX *= 1.15;
+    p.panY *= 1.15;
+    return p;
+  }
+
+  private stepWarpPlan(dt: number) {
+    const plan = this.warpPlan;
+    const ship = this.ship();
+    if (!plan || !ship) return;
+    plan.t += dt;
+    if (plan.stage === 'chase' && plan.t >= CHASE_SECS) {
+      ship.warp(false);
+      plan.stage = 'jump';
+      plan.t = 0;
+    } else if (plan.stage === 'jump' && plan.t >= 1.15) {
+      // come back round to the front while it's away, to watch it drop back in
+      if (this.focused === ship.def.id) this.setPose(this.focusPose(ship), 1.8);
+      plan.stage = 'return';
+    } else if (plan.stage === 'return' && !ship.warping) {
+      this.warpPlan = null;
+    }
+  }
+
+  /** Easter egg: a transporter shimmer round the visitor's ship. */
+  beam() {
+    return this.ship()?.beam() ?? false;
+  }
+
+  private ship() {
+    for (const b of this.bodies.values()) if (b instanceof Ship) return b;
+    return null;
+  }
+
   /* ---------------- input ---------------- */
 
   private onDown(e: PointerEvent) {
@@ -502,14 +567,6 @@ export class GalaxyScene {
       if (size[0]) this.labelSizes.set(el, size);
     }
     return size;
-  }
-
-  /** Left edge for a label beside a point, flipped to the left side when it would run off screen. */
-  private labelX(el: HTMLElement, x: number, off: number) {
-    const [lw] = this.sizeOf(el);
-    const flip = x + off + lw > innerWidth - 10 && x - off - lw > 10;
-    el.classList.toggle('is-flip', flip);
-    return flip ? x - off - lw : x + off;
   }
 
   private resize() {
@@ -573,6 +630,7 @@ export class GalaxyScene {
       if (body instanceof Ship) body.aim(this.tmp.set(0, 0, 0));
       body.update(dt, t, moving, this.camera);
     }
+    this.stepWarpPlan(dt);
 
     // camera
     if (this.poseT < 1) {
@@ -627,6 +685,7 @@ export class GalaxyScene {
       const wanted =
         !b.def.hidden &&
         fade > 0.6 &&
+        !(b instanceof Ship && b.away) &&
         (this.labelMode === 'all' || (this.labelMode === 'founders' && (b.def.founder || b.def.kind === 'core'))) &&
         !this.focused;
       b.group.getWorldPosition(v);
@@ -688,13 +747,18 @@ export class GalaxyScene {
       el.classList.toggle('is-hover', this.hover === L.id);
     }
 
+    // Planet labels: each one can sit at one of eight spots around its planet. The planets keep orbiting,
+    // so every frame looks for the spots, for all of a system's labels together, that overlap least.
+    // Moving a label costs a little, so labels only move when that clearly helps. When two planets pass
+    // so close that no set of spots is free, the smaller label fades out until they part.
     for (const [id, list] of this.planetLabels) {
       const show = this.focused === id && this.poseT > 0.85;
+      if (!show) {
+        for (const { el } of list) el.style.opacity = '0';
+        continue;
+      }
+      const items: { el: HTMLElement; x: number; y: number; rad: number; size: [number, number] }[] = [];
       for (const { el, anchor } of list) {
-        if (!show) {
-          el.style.opacity = '0';
-          continue;
-        }
         anchor.getWorldPosition(v);
         const depth = v.distanceTo(camPos);
         v.project(this.camera);
@@ -702,13 +766,94 @@ export class GalaxyScene {
           el.style.opacity = '0';
           continue;
         }
-        const x = (v.x * 0.5 + 0.5) * w;
-        const y = (-v.y * 0.5 + 0.5) * h;
         const r = ((anchor as THREE.Mesh).geometry as THREE.SphereGeometry).parameters.radius;
-        const off = r * anchor.getWorldScale(this.tmp2).x * this.pxPerUnit(depth) + 8;
-        el.style.transform = `translate(${this.labelX(el, x, off).toFixed(1)}px, ${y.toFixed(1)}px)`;
-        el.style.opacity = '1';
+        const rad = r * anchor.getWorldScale(this.tmp2).x * this.pxPerUnit(depth);
+        items.push({ el, x: (v.x * 0.5 + 0.5) * w, y: (-v.y * 0.5 + 0.5) * h, rad, size: this.sizeOf(el) });
       }
+      items.sort((a, b) => b.size[0] * b.size[1] - a.size[0] * a.size[1]);
+      const discs = items.map(({ x, y, rad }) => [x - rad, y - rad, x + rad, y + rad]);
+      // How much box a, kept 4px clear at the sides and 2px above and below, covers box b.
+      const hit = (a: number[], b: number[]) => {
+        const ox = Math.min(a[2] + 4, b[2]) - Math.max(a[0] - 4, b[0]);
+        const oy = Math.min(a[3] + 2, b[3]) - Math.max(a[1] - 2, b[1]);
+        return ox > 0 && oy > 0 ? ox * oy : 0;
+      };
+      const spots = items.map((P) => {
+        const [lw, lh] = P.size;
+        const k = P.rad * 0.72;
+        const at: Record<PlanetSide, [number, number]> = {
+          r: [P.x + P.rad + 8, P.y - lh / 2],
+          l: [P.x - P.rad - 8 - lw, P.y - lh / 2],
+          tr: [P.x + k + 4, P.y - k - 4 - lh],
+          br: [P.x + k + 4, P.y + k + 4],
+          tl: [P.x - k - 4 - lw, P.y - k - 4 - lh],
+          bl: [P.x - k - 4 - lw, P.y + k + 4],
+          b: [P.x - lw / 2, P.y + P.rad + 5],
+          t: [P.x - lw / 2, P.y - P.rad - 5 - lh],
+        };
+        const prev = this.planetSide.get(P.el) ?? 'r';
+        return PLANET_SIDES.map((side) => {
+          const [ax, ly] = at[side];
+          const lx = Math.min(Math.max(ax, 6), w - lw - 6);
+          const box = [lx, ly, lx + lw, ly + lh];
+          let cost = side === prev ? 0 : 60;
+          cost += (Math.max(0, 6 - ax) + Math.max(0, ax + lw - (w - 6))) * lh * 4;
+          cost += (Math.max(0, 6 - ly) + Math.max(0, ly + lh - (h - 6))) * lw * 4;
+          for (const d of discs) cost += hit(box, d);
+          return { side, box, cost };
+        }).sort((a, b) => a.cost - b.cost);
+      });
+      // Try the combinations, cheapest spots first, and drop a branch as soon as it costs more than the
+      // best full set so far. Leaving every label where it was is the first bound, so a calm frame ends
+      // almost at once; the step budget keeps a crowded frame cheap too.
+      const n = items.length;
+      let best = spots.map((list, i) => list.findIndex((o) => o.side === (this.planetSide.get(items[i].el) ?? 'r')));
+      let bound = 0;
+      best.forEach((a, i) => {
+        bound += spots[i][a].cost;
+        for (let j = 0; j < i; j++) bound += hit(spots[i][a].box, spots[j][best[j]].box);
+      });
+      const pick = new Array<number>(n).fill(0);
+      let budget = 3000;
+      const search = (i: number, acc: number) => {
+        if (i === n) {
+          bound = acc;
+          best = pick.slice();
+          return;
+        }
+        for (let a = 0; a < spots[i].length && budget > 0; a++) {
+          budget--;
+          let c = acc + spots[i][a].cost;
+          if (c >= bound) break;
+          for (let j = 0; j < i && c < bound; j++) c += hit(spots[i][a].box, spots[j][pick[j]].box);
+          if (c >= bound) continue;
+          pick[i] = a;
+          search(i + 1, c);
+        }
+      };
+      search(0, 0);
+      const boxes = best.map((a, i) => spots[i][a].box);
+      items.forEach((P, i) => {
+        const { side, box } = spots[i][best[i]];
+        const [lx, ly, , ly1] = box;
+        // A label hides while it truly overlaps a bigger one that is showing, and comes back once
+        // there is clear space again.
+        let tuck = false;
+        for (let j = 0; j < i; j++) {
+          if (this.tucked.has(items[j].el)) continue;
+          const B = boxes[j];
+          const touching = Math.min(box[2], B[2]) > Math.max(box[0], B[0]) && Math.min(box[3], B[3]) > Math.max(box[1], B[1]);
+          if (touching || (this.tucked.has(P.el) && hit(box, B) > 0)) tuck = true;
+        }
+        if (tuck) this.tucked.add(P.el);
+        else this.tucked.delete(P.el);
+        this.planetSide.set(P.el, side);
+        P.el.classList.toggle('is-flip', side === 'l' || side === 'tl' || side === 'bl');
+        P.el.classList.toggle('is-stack', side === 'b' || side === 't');
+        P.el.classList.toggle('is-tucked', tuck);
+        P.el.style.transform = `translate(${lx.toFixed(1)}px, ${((ly + ly1) / 2).toFixed(1)}px)`;
+        P.el.style.opacity = tuck ? '0' : '1';
+      });
     }
   }
 }

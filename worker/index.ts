@@ -27,6 +27,7 @@ const TYPES: Record<string, string> = {
   woff: 'font/woff',
   woff2: 'font/woff2',
   mp3: 'audio/mpeg',
+  m4a: 'audio/mp4',
 };
 
 const files = site as Record<string, string>;
