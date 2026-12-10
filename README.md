@@ -53,7 +53,8 @@ Custom domain: Workers & Pages → janakan-xyz → Settings → Domains & Routes
 - `src/data/story.json`: the intro captions and what the galaxy does at each one.
 - `scripts/narration.mjs`: records the intro narration with ElevenLabs (voice `be5BqjdCBGa7uaJYeTl5`, Girish, from the voice library) into `src/assets/voice/narration.mp3`, and saves where each caption's line starts and ends in `src/data/narration.json`. It needs `ELEVENLABS_API_KEY` in your environment or in `.env`. Run `node scripts/narration.mjs` after editing a caption: until you do, the story plays without the voice.
 - `scripts/sound-effects.mjs`: makes the click sounds with ElevenLabs' sound effects model (`tap`, `open`, `close`, `enter` in `src/assets/sfx/`), trims them and sets their level under the narration. Each sound's description, length and level is at the top of the script. `node scripts/sound-effects.mjs open` makes just one again. They play only while sound is on.
-- `src/components/experience/app.ts`: the gate, the story, the tour, progress, sound and chat.
+- `scripts/hum-loop.py`: makes the background hum from a long ambient track: `python3 scripts/hum-loop.py <track> [start-seconds]`. It finds a loop of about a minute whose end lines up with its start, crossfades the seam and writes `src/assets/hum/hum.m4a` (about 320 KB) and `hum.json`. It needs ffmpeg and numpy. The current hum is the 396 + 639 + 963 Hz track, from 50:10 in.
+- `src/components/experience/app.ts`: the gate, the story, the tour, progress, sound, the volume slider and chat. The volume is kept in this device's local storage.
 - `functions/api/chat.ts`: streams answers via Roar AI, grounded only in `/knowledge.json` (built from the content files).
 - Without WebGL or JavaScript, visitors get a plain list of everything instead.
 
