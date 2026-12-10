@@ -87,8 +87,10 @@ function preview(res: Response, url: URL): Response {
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     const url = new URL(request.url);
-    if (url.hostname === 'www.janakan.xyz') {
+    // one address for the site: https://janakan.xyz (www and plain http forward to it in one step)
+    if (url.hostname === 'www.janakan.xyz' || (url.hostname === 'janakan.xyz' && url.protocol === 'http:')) {
       url.hostname = 'janakan.xyz';
+      url.protocol = 'https:';
       return Response.redirect(url.toString(), 301);
     }
     if (url.pathname === '/api/chat') {
