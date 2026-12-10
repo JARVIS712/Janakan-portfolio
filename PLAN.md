@@ -1,19 +1,15 @@
 # janakan.xyz: Build Plan (v3)
 
-> **Status (Dec 2026):** Home page rebuilt to follow kerago.co's flow closely: a gate with a particle cloud, a short story told with particles and captions, a 3D constellation to explore, side panels when you focus a star, and an "Ask" AI chat with a mic. The content is Janakan's own: companies, story lines, logo and copy. Kerago's text, logo and code are not reused.
-> The inner pages (companies, about, now, perks, contact, privacy) are live in Astro.
-> **Next:** portraits and logos, then the particle face in the intro (see §8), deploy to Cloudflare Pages, and add the API key.
+> **Status (Dec 2026):** Home page follows kerago.co's flow: a gate, a short story told with stars and captions, a 3D galaxy to explore, side panels when you focus a star, and an "Ask" AI chat with a mic. The content is Janakan's own. Kerago's text, logo and code are not reused.
+> Live preview: Cloudflare Worker `janakan-xyz` (workers.dev). janakan.xyz still points at the old site until the domain is switched.
 
-## 8. Portrait photos needed
-Kerago's intro forms the founder's face out of particles. We'll do the same once photos arrive:
-1. **Face, straight on, neutral background.** Shoulders up, even light, no harsh shadows. This becomes the particle face in the intro.
-2. **Three-quarter angle, slight smile.** For the About page and the core star's panel.
-3. **At work.** Presenting at a whiteboard, or leading a meeting with the WAD team. Used in panels, like Kerago's.
-4. **Casual, outdoors in Colombo or Jaffna.** For Now / About.
-5. **Optional: with your co-founder.** For the AAMA panel.
-
-High resolution (at least 2000px), JPG or PNG. A dark or plain background is best for #1.
-
+## 8. Galaxy and story (from the Figma notes, Dec 2026)
+- **Gate:** a photographic spiral galaxy modelled on Andromeda (M31): warm bulge, blue arms with pink star-forming knots, dark dust lanes crossing the near side of the bulge, two satellite galaxies, real star colours in the sky.
+- **Story:** one bright star → a spiral swirl → Janakan's face drawn in stars (from `src/assets/photos/portrait-front.jpg`, mapped by `scripts/portrait-map.mjs`) → zoom into a brain full of stars and small solar systems → the brain becomes the galaxy, and each company lights up as a solar system.
+- **Solar systems:** every company or section is a star in its own colour, with planets for what was done there: We Are Designers (reddest red), AAMA (green, with AADS and AAMA News), Ravana Industries (purple, with German.lk, Canadian.lk and Vettri), Paperly.Academy (yellow sun), What I learned, What people say, Perks. "Now" is a nebula; "You" is a spaceship.
+- **Buttons:** iOS-style liquid glass, with a light that follows the pointer (or the phone's tilt) and a spring bounce on press.
+- **Photos in use:** front portrait (star face), three-quarter portrait (About, core panel), at work (About, WAD panel, share image), Colombo at blue hour (Now).
+- **Still to come:** company logos (SVG), and an optional co-founder photo for the AAMA panel.
 
 **What the site is:** the personal site of Janakan, a founder. It is tied to his company and shows his **founder and startup-building skills**.
 **What it shows:** **companies, not projects.** For every company: what Janakan built, the decisions he made and the results.
@@ -128,9 +124,8 @@ The current site is a light "bento" card grid built with Next.js, with an owner 
 - **Starlight:** warm white `#F5F1E8` (text), cool white `#DCE6FF`.
 - **Galaxy accents:** core gold `#FFC870`, nebula violet `#7B5CFF`, hydrogen pink `#FF5C8A`, ion blue `#4FC3F7`. Each company gets its own star colour.
 - **Type:**
-  - Display: *Space Grotesk*, or *Unbounded* for a bolder look.
-  - Body: *Inter*.
-  - Mono for data labels: *JetBrains Mono*, used for coordinates such as "RA 17h45m · founded 2019".
+  - Display: *Inter Display* (Inter at its large optical size).
+  - Body and labels: *Inter*, with tabular figures for numbers.
 - **UI style:** a "mission control" layer. Thin 1px lines, small uppercase mono labels, glass panels (`backdrop-filter: blur`) floating over space.
 - **Motion:**
   - Slow galaxy rotation and a camera that eases when it flies to a system.

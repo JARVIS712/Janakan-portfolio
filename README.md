@@ -40,7 +40,13 @@ Secrets, set once with `npx wrangler secret put <NAME>`:
 Custom domain: Workers & Pages → janakan-xyz → Settings → Domains & Routes → add `janakan.xyz` and `www.janakan.xyz`.
 
 ## How the home page works
-- `src/components/experience/scene.ts`: the three.js galaxy (particle cloud, star nodes, camera moves).
+- `src/components/experience/scene.ts`: the three.js scene: camera moves, story steps, labels, picking.
+- `src/components/experience/shapes.ts`: where the stars go for each story shape (galaxy, swirl, face, brain).
+- `src/components/experience/stars.ts`: the star particles that morph between shapes on the GPU.
+- `src/components/experience/galaxy-fx.ts`: the galaxy's glow, dust lanes, core, satellite galaxies and sky.
+- `src/components/experience/systems.ts`: the solar systems, the "Now" nebula and the "You" spaceship.
+- `src/scripts/glass.ts`: the light and press bounce on the liquid-glass buttons.
+- `scripts/portrait-map.mjs`: turns `src/assets/photos/portrait-front.jpg` into `public/xp/portrait-map.jpg`, which the face in the intro is drawn from. Run `node scripts/portrait-map.mjs` after changing the photo.
 - `src/components/experience/app.ts`: the gate, the story, the tour, progress, sound and chat.
 - `functions/api/chat.ts`: streams answers via Roar AI, grounded only in `/knowledge.json` (built from the content files).
 - Without WebGL or JavaScript, visitors get a plain list of everything instead.

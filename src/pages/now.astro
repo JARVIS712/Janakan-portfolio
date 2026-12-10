@@ -2,13 +2,20 @@
 import Base from '../layouts/Base.astro';
 import CTA from '../components/CTA.astro';
 import site from '../data/site.json';
+import { Image } from 'astro:assets';
+import colombo from '../assets/photos/colombo.jpg';
 ---
 <Base title="Now" description="What Janakan Mahendrarajah is building right now.">
   <section class="section">
     <div class="wrap">
-      <span class="label"><span class="dot" style="color:var(--hydrogen)"></span>The nebula · updated Dec 2026</span>
-      <h1>Now.</h1>
-      <p class="lead">{site.now}</p>
+      <div class="now-head">
+        <div>
+          <span class="label"><span class="dot" style="color:var(--hydrogen)"></span>The nebula · updated Dec 2026</span>
+          <h1>Now.</h1>
+          <p class="lead">{site.now}</p>
+        </div>
+        <Image src={colombo} alt="Janakan outdoors in Colombo at blue hour" widths={[420, 840]} sizes="(max-width: 760px) 70vw, 18rem" class="now-photo" loading="eager" />
+      </div>
       <ol class="now">
         {site.nowItems.map((n, i) => (
           <li class="glass reveal">
@@ -24,11 +31,13 @@ import site from '../data/site.json';
 </Base>
 <style>
   h1 { margin-top: 0.6rem; }
+  .now-head { display: grid; grid-template-columns: 1fr auto; gap: clamp(2rem, 6vw, 5rem); align-items: end; }
+  .now-photo { display: block; width: 18rem; height: auto; aspect-ratio: 4 / 5; object-fit: cover; border-radius: var(--radius-lg); border: 1px solid var(--line); }
   .now { list-style: none; padding: 0; margin: 4rem 0 0; display: grid; grid-template-columns: repeat(2, 1fr); gap: 1.2rem; }
   .now li { padding: 2rem; }
   .now h2 { font-size: var(--step-2); margin: 1rem 0 0.4rem; }
   .now a { text-decoration: none; }
   .now a:hover { color: var(--core); }
   .now p { margin: 0; }
-  @media (max-width: 760px) { .now { grid-template-columns: 1fr; } }
+  @media (max-width: 760px) { .now { grid-template-columns: 1fr; } .now-head { grid-template-columns: 1fr; } .now-photo { width: min(16rem, 70vw); } }
 </style>

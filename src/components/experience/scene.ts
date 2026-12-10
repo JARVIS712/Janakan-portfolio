@@ -1,463 +1,721 @@
 /**
  * The 3D galaxy behind the home page.
  *
- * One particle system (the "mind cloud") morphs between shapes as the intro
- * story plays, then settles as a faint Milky Way around the centre. Company
- * nodes sit around it as glowing stars with slowly turning wireframe glyphs,
- * linked to the centre like a constellation. HTML labels are projected on top
- * so every node stays a real, focusable link.
+ * One swarm of stars morphs through the intro story: a galaxy, a single star,
+ * a small spiral, Janakan's face, his brain full of tiny solar systems, and
+ * back out into the full galaxy where every company is a solar system.
+ * HTML labels are projected on top so every system stays a real, focusable
+ * button.
  */
 import * as THREE from 'three';
+import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
+import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
+import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
+import { MorphStars } from './stars';
+import { galaxyShape, pointShape, swirlShape, portraitShape, brainShape, brainPoint, BRAIN_CENTER, type Shape } from './shapes';
+import { GalaxyFX } from './galaxy-fx';
+import { StarSystem, Core, Nebula, Ship, type Body, type SystemDef } from './systems';
+import { glowTexture } from './textures';
 
-export type Glyph = 'core' | 'icosa' | 'orbit' | 'octa' | 'dodeca' | 'rings' | 'cluster' | 'nebula' | 'spark' | 'you';
+export type { SystemDef } from './systems';
+export type ShapeKey = 'galaxy' | 'point' | 'swirl' | 'portrait' | 'brain';
+export type CamKey = 'gate' | 'front' | 'brain' | 'form' | 'turn' | 'overview';
+export type SystemsMode = 'hidden' | 'brain' | 'galaxy';
+export type LabelMode = 'none' | 'founders' | 'all';
 
-export interface NodeDef {
-  id: string;
-  label: string;
-  glyph: Glyph;
-  pos: [number, number, number];
-  color: string;
-  size: number;
-  satellites: number;
-  hidden?: boolean;
+export interface StoryStep {
+  text: string;
+  ms: number;
+  shape: ShapeKey;
+  cam: CamKey;
+  systems: SystemsMode;
+  labels?: LabelMode;
 }
 
-export type ShapeName = 'cloud' | 'point' | 'screens' | 'burst' | 'galaxy' | 'constellation' | 'disc';
+interface Pose {
+  target: THREE.Vector3;
+  dist: number;
+  elev: number;
+  azim: number;
+  roll: number;
+  panX: number;
+  panY: number;
+}
 
-const N = 9000;
-const BLUE = new THREE.Color('#7b8cff');
+interface Place {
+  p0: THREE.Vector3;
+  s0: number;
+  f0: number;
+  p1: THREE.Vector3;
+  s1: number;
+  f1: number;
+  t: number;
+  dur: number;
+}
 
+const DEG = Math.PI / 180;
+const Y = new THREE.Vector3(0, 1, 0);
+const Z = new THREE.Vector3(0, 0, 1);
 const ease = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
-const gauss = () => (Math.random() + Math.random() + Math.random() - 1.5) / 1.5;
+const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
+const pose = (target: THREE.Vector3, dist: number, elev: number, azim: number, roll = 0, panX = 0, panY = 0): Pose => ({ target: target.clone(), dist, elev, azim, roll, panX, panY });
+const clonePose = (p: Pose): Pose => ({ ...p, target: p.target.clone() });
 
-function glowTexture(): THREE.Texture {
-  const c = document.createElement('canvas');
-  c.width = c.height = 128;
-  const g = c.getContext('2d')!;
-  const grd = g.createRadialGradient(64, 64, 0, 64, 64, 64);
-  grd.addColorStop(0, 'rgba(255,255,255,1)');
-  grd.addColorStop(0.12, 'rgba(255,255,255,0.85)');
-  grd.addColorStop(0.35, 'rgba(255,255,255,0.18)');
-  grd.addColorStop(1, 'rgba(255,255,255,0)');
-  g.fillStyle = grd;
-  g.fillRect(0, 0, 128, 128);
-  const t = new THREE.CanvasTexture(c);
-  t.colorSpace = THREE.SRGBColorSpace;
-  return t;
+export type Tier = 'low' | 'medium' | 'high';
+const STAR_COUNT: Record<Tier, number> = { low: 30000, medium: 60000, high: 90000 };
+const SKY_COUNT: Record<Tier, number> = { low: 3500, medium: 6500, high: 9000 };
+
+export function pickTier(): Tier {
+  const q = new URLSearchParams(location.search).get('quality');
+  if (q === 'low' || q === 'medium' || q === 'high') return q;
+  const coarse = matchMedia('(pointer: coarse)').matches || innerWidth < 760;
+  const cores = navigator.hardwareConcurrency ?? 4;
+  const mem = (navigator as Navigator & { deviceMemory?: number }).deviceMemory ?? 4;
+  if (coarse) return cores >= 6 && mem >= 4 ? 'medium' : 'low';
+  return cores >= 8 ? 'high' : 'medium';
 }
 
-function dotTexture(): THREE.Texture {
-  const c = document.createElement('canvas');
-  c.width = c.height = 32;
-  const g = c.getContext('2d')!;
-  const grd = g.createRadialGradient(16, 16, 0, 16, 16, 16);
-  grd.addColorStop(0, 'rgba(255,255,255,1)');
-  grd.addColorStop(0.4, 'rgba(255,255,255,0.6)');
-  grd.addColorStop(1, 'rgba(255,255,255,0)');
-  g.fillStyle = grd;
-  g.fillRect(0, 0, 32, 32);
-  return new THREE.CanvasTexture(c);
-}
+type LabelSide = 'r' | 'l' | 'b' | 't';
+const LABEL_SIDES: LabelSide[] = ['r', 'l', 'b', 't'];
+
+/** Bloom as [strength, radius, threshold]. */
+type Glow = [number, number, number];
+/** Light bloom on the galaxy, so its arms and dust lanes stay sharp, as in a photograph. */
+const GLOW_PHOTO: Glow = [0.35, 0.35, 0.45];
+/** Stronger, wider bloom for the star portrait, the brain and the single star. */
+const glowSoft = (strength: number): Glow => [strength, 0.5, 0.24];
 
 export class GalaxyScene {
-  renderer: THREE.WebGLRenderer;
-  scene = new THREE.Scene();
-  camera: THREE.PerspectiveCamera;
-  world = new THREE.Group();
-  nodes = new Map<string, { def: NodeDef; group: THREE.Group; glow: THREE.Sprite; glyph?: THREE.Object3D; line?: THREE.Line; lineMat?: THREE.LineBasicMaterial; satMat?: THREE.PointsMaterial; satLineMat?: THREE.LineBasicMaterial }>();
-  labels = new Map<string, HTMLElement>();
-
-  private cloud!: THREE.Points;
-  private cloudPos!: Float32Array;
-  private from = new Float32Array(N * 3);
-  private to = new Float32Array(N * 3);
-  private shapes = new Map<ShapeName, Float32Array>();
-  private morph = { t: 1, dur: 1 };
-  private cloudOpacity = { v: 1, target: 1 };
-  private nodesOpacity = { v: 0, target: 0 };
-
-  private cam = { pos: new THREE.Vector3(0, 0, 9), look: new THREE.Vector3(0, 0, 0) };
-  private camFrom = { pos: new THREE.Vector3(), look: new THREE.Vector3() };
-  private camTo = { pos: new THREE.Vector3(0, 0, 9), look: new THREE.Vector3(0, 0, 0) };
-  private camT = { t: 1, dur: 1 };
-
-  private pointer = new THREE.Vector2();
-  private drag = { active: false, x: 0, yaw: 0, targetYaw: 0 };
-  private clock = new THREE.Clock();
-  private focused: string | null = null;
-  private youLine?: THREE.Points;
-  private glowTex = glowTexture();
-  private dotTex = dotTexture();
-  private reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  readonly renderer: THREE.WebGLRenderer;
+  readonly scene = new THREE.Scene();
+  readonly camera = new THREE.PerspectiveCamera(50, 1, 0.05, 500);
   mode: 'gate' | 'story' | 'explore' = 'gate';
+  /** Called when a system is clicked in the 3D view. */
+  onPick: (id: string) => void = () => {};
+  /** Longest step per frame, so a hiccup doesn't make things jump. */
+  maxDt = 0.05;
 
-  constructor(private canvas: HTMLCanvasElement, private labelLayer: HTMLElement, private defs: NodeDef[]) {
-    this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false, powerPreference: 'high-performance' });
-    this.renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+  private composer: EffectComposer;
+  private bloom: UnrealBloomPass;
+  private bloomTarget: Glow = GLOW_PHOTO;
+  private stars: MorphStars;
+  private fx: GalaxyFX;
+  private fxTarget = 1;
+  private fxAngle = 0;
+  private systems = new THREE.Group();
+  private bodies = new Map<string, Body>();
+  private places = new Map<string, Place>();
+  private labels = new Map<string, HTMLElement>();
+  private planetLabels = new Map<string, { el: HTMLElement; anchor: THREE.Object3D }[]>();
+  private labelMode: LabelMode = 'none';
+  private systemsMode: SystemsMode = 'hidden';
+  private shapes: Partial<Record<ShapeKey, Shape>> = {};
+  private n: number;
+  private tier: Tier;
+  private pr = 1;
+  private maxPr = 2;
+  private slowFrames = 0;
+  private frames = 0;
+
+  private pose: Pose = pose(new THREE.Vector3(), 10, 0.3, 0);
+  private poseFrom: Pose = clonePose(this.pose);
+  private poseTo: Pose = clonePose(this.pose);
+  private poseT = 1;
+  private poseDur = 1;
+  private user = { azim: 0, elev: 0, zoom: 1 };
+  private pointer = new THREE.Vector2();
+  private smoothPointer = new THREE.Vector2();
+  private drag = { down: false, moved: 0, x: 0, y: 0 };
+  private hover: string | null = null;
+  private focused: string | null = null;
+  private raycaster = new THREE.Raycaster();
+  private timer = new THREE.Timer();
+  private reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  private tmp = new THREE.Vector3();
+  private tmp2 = new THREE.Vector3();
+  /** Label sizes, read once; and which side of its star each label sits on. */
+  private labelSizes = new WeakMap<HTMLElement, [number, number]>();
+  private labelSide = new Map<string, LabelSide>();
+
+  constructor(
+    private canvas: HTMLCanvasElement,
+    private labelLayer: HTMLElement,
+    private planetLayer: HTMLElement,
+    private defs: SystemDef[],
+  ) {
+    this.tier = pickTier();
+    this.n = STAR_COUNT[this.tier];
+    this.maxPr = this.tier === 'low' ? 1.5 : 2;
+    this.pr = Math.min(devicePixelRatio || 1, this.maxPr);
+
+    this.renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance', stencil: false });
+    this.renderer.setPixelRatio(this.pr);
     this.renderer.setClearColor(0x000000, 1);
-    this.camera = new THREE.PerspectiveCamera(50, 1, 0.1, 400);
-    this.scene.add(this.world);
-    this.scene.fog = new THREE.FogExp2(0x000000, 0.018);
+    this.renderer.toneMapping = THREE.NeutralToneMapping;
+    this.renderer.toneMappingExposure = 1.0;
 
-    this.buildBackground();
-    this.buildShapes();
-    this.buildCloud();
-    this.buildNodes();
+    // stars of the galaxy (the swarm that morphs through the story)
+    this.shapes.galaxy = galaxyShape(this.n);
+    this.shapes.point = pointShape(this.n);
+    this.shapes.swirl = swirlShape(this.n);
+    this.stars = new MorphStars(this.n, this.shapes.galaxy, 'galaxy');
+    this.scene.add(this.stars.points);
+
+    this.fx = new GalaxyFX(SKY_COUNT[this.tier]);
+    this.scene.add(this.fx.sky, this.fx.disc);
+    this.fx.setOpacity(1);
+
+    // light for the ship (the only lit object)
+    const pmrem = new THREE.PMREMGenerator(this.renderer);
+    const env = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+    pmrem.dispose();
+    const key = new THREE.DirectionalLight(0xfff1dc, 1.1);
+    key.position.set(0, 3, 0);
+    const rim = new THREE.DirectionalLight(0x7d93ff, 0.9);
+    rim.position.set(-8, 2, 8);
+    this.scene.add(key, rim, new THREE.AmbientLight(0x6f7aa0, 0.25));
+
+    // solar systems, the nebula, the core and the ship
+    const glow = glowTexture();
+    this.scene.add(this.systems);
+    for (const def of defs) {
+      const body: Body =
+        def.kind === 'core' ? new Core(def) : def.kind === 'nebula' ? new Nebula(def, glow) : def.kind === 'ship' ? new Ship(def, glow, env) : new StarSystem(def, glow);
+      body.group.position.set(...def.pos);
+      body.group.scale.setScalar(0.001);
+      body.setFade(0);
+      this.systems.add(body.group);
+      this.bodies.set(def.id, body);
+      const label = labelLayer.querySelector<HTMLElement>(`[data-node="${def.id}"]`);
+      if (label) this.labels.set(def.id, label);
+      if (body.anchors.length) {
+        this.planetLabels.set(
+          def.id,
+          body.anchors.map((a) => {
+            const el = document.createElement('span');
+            el.className = 'plabel';
+            el.textContent = a.name;
+            if (a.sub) {
+              const small = document.createElement('small');
+              small.textContent = a.sub;
+              el.append(small);
+            }
+            planetLayer.append(el);
+            return { el, anchor: a.obj };
+          }),
+        );
+      }
+    }
+
+    // bloom, then tone mapping and sRGB
+    this.composer = new EffectComposer(this.renderer);
+    this.composer.addPass(new RenderPass(this.scene, this.camera));
+    this.bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), ...GLOW_PHOTO);
+    this.composer.addPass(this.bloom);
+    this.composer.addPass(new OutputPass());
+
     this.resize();
-
     addEventListener('resize', () => this.resize());
-    canvas.addEventListener('pointermove', (e) => this.onMove(e));
-    canvas.addEventListener('pointerdown', (e) => { this.drag.active = true; this.drag.x = e.clientX; });
-    addEventListener('pointerup', () => (this.drag.active = false));
+    // re-measure labels once the display font has loaded
+    void document.fonts?.ready.then(() => (this.labelSizes = new WeakMap()));
+    canvas.addEventListener('pointerdown', (e) => this.onDown(e));
+    addEventListener('pointermove', (e) => this.onMove(e), { passive: true });
+    addEventListener('pointerup', (e) => this.onUp(e));
+    canvas.addEventListener('wheel', (e) => this.onWheel(e), { passive: false });
     this.renderer.setAnimationLoop(() => this.frame());
   }
 
-  /* ---------- building ---------- */
+  /* ---------------- preparing the heavy shapes ---------------- */
 
-  private buildBackground() {
-    // distant stars
-    const n = 3500;
-    const p = new Float32Array(n * 3);
-    const c = new Float32Array(n * 3);
-    for (let i = 0; i < n; i++) {
-      const v = new THREE.Vector3().randomDirection().multiplyScalar(60 + Math.random() * 60);
-      p.set([v.x, v.y, v.z], i * 3);
-      const warm = Math.random() < 0.3;
-      c.set(warm ? [1, 0.92, 0.8] : [0.8, 0.86, 1], i * 3);
+  /** Build the face and the brain in the background, so the story runs smoothly. */
+  async prepare() {
+    const idle = () => new Promise<void>((r) => ('requestIdleCallback' in window ? requestIdleCallback(() => r(), { timeout: 600 }) : setTimeout(r, 30)));
+    try {
+      const img = new Image();
+      img.src = '/xp/portrait-map.jpg';
+      await img.decode();
+      await idle();
+      const c = document.createElement('canvas');
+      c.width = img.naturalWidth;
+      c.height = img.naturalHeight;
+      const g = c.getContext('2d', { willReadFrequently: true })!;
+      g.drawImage(img, 0, 0);
+      this.shapes.portrait = portraitShape(this.n, g.getImageData(0, 0, c.width, c.height));
+    } catch {
+      // without the photo, the story shows the spiral instead of the face
     }
-    const g = new THREE.BufferGeometry();
-    g.setAttribute('position', new THREE.BufferAttribute(p, 3));
-    g.setAttribute('color', new THREE.BufferAttribute(c, 3));
-    const stars = new THREE.Points(g, new THREE.PointsMaterial({ size: 0.35, map: this.dotTex, vertexColors: true, transparent: true, opacity: 0.8, depthWrite: false, fog: false }));
-    this.scene.add(stars);
-
-    // the Milky Way band across the sky
-    const m = 14000;
-    const mp = new Float32Array(m * 3);
-    const mc = new Float32Array(m * 3);
-    const tilt = new THREE.Euler(0.5, 0, -0.45);
-    for (let i = 0; i < m; i++) {
-      const a = Math.random() * Math.PI * 2;
-      const r = 90;
-      const spread = gauss() * (Math.random() < 0.7 ? 5 : 12);
-      const v = new THREE.Vector3(Math.cos(a) * r, spread, Math.sin(a) * r).applyEuler(tilt);
-      mp.set([v.x, v.y, v.z], i * 3);
-      const k = Math.random();
-      mc.set(k < 0.5 ? [0.75, 0.8, 1] : k < 0.85 ? [1, 0.88, 0.72] : [0.85, 0.7, 1], i * 3);
-    }
-    const mg = new THREE.BufferGeometry();
-    mg.setAttribute('position', new THREE.BufferAttribute(mp, 3));
-    mg.setAttribute('color', new THREE.BufferAttribute(mc, 3));
-    this.scene.add(new THREE.Points(mg, new THREE.PointsMaterial({ size: 0.5, map: this.dotTex, vertexColors: true, transparent: true, opacity: 0.32, depthWrite: false, blending: THREE.AdditiveBlending, fog: false })));
+    await idle();
+    if (!this.shapes.brain) this.shapes.brain = brainShape(this.n);
   }
 
-  private buildShapes() {
-    const make = (fn: (i: number, out: THREE.Vector3) => void) => {
-      const a = new Float32Array(N * 3);
-      const v = new THREE.Vector3();
-      for (let i = 0; i < N; i++) { fn(i, v); a.set([v.x, v.y, v.z], i * 3); }
-      return a;
-    };
-    // gate: soft "mind" cloud with lumpy nebulae
-    const lumps = Array.from({ length: 7 }, () => new THREE.Vector3().randomDirection().multiplyScalar(0.9 + Math.random() * 0.7));
-    this.shapes.set('cloud', make((i, v) => {
-      if (i % 3 === 0) v.copy(lumps[i % lumps.length]).add(new THREE.Vector3(gauss(), gauss(), gauss()).multiplyScalar(0.45));
-      else v.randomDirection().multiplyScalar(Math.pow(Math.random(), 0.6) * 2.1);
-    }));
-    this.shapes.set('point', make((_, v) => v.randomDirection().multiplyScalar(Math.pow(Math.random(), 2) * 0.35)));
-    // three "screens" (rounded rectangles): designing interfaces
-    this.shapes.set('screens', make((i, v) => {
-      const s = i % 3;
-      const w = s === 1 ? 1.1 : 0.85, h = s === 1 ? 2.1 : 1.7;
-      const per = 2 * (w + h);
-      let d = Math.random() * per;
-      let x: number, y: number;
-      if (d < w) { x = d - w / 2; y = h / 2; } else if ((d -= w) < h) { x = w / 2; y = h / 2 - d; } else if ((d -= h) < w) { x = w / 2 - d; y = -h / 2; } else { d -= w; x = -w / 2; y = -h / 2 + d; }
-      const jitter = Math.random() < 0.82 ? 0.025 : 0.25;
-      v.set(x + (s - 1) * 1.6 + gauss() * jitter, y + gauss() * jitter, (s - 1) * -0.4 + gauss() * 0.05);
-    }));
-    this.shapes.set('burst', make((_, v) => v.randomDirection().multiplyScalar(3.2 + gauss() * 0.4)));
-    const spiral = (scale: number, tiltX: number) => make((i, v) => {
-      const disc = Math.random() < 0.2;
-      const r = disc ? Math.random() ** 0.7 : Math.random() ** 0.85;
-      const arm = i % 4 < 2 ? 0 : 1;
-      const t = arm * Math.PI + r * 3.4 + gauss() * (disc ? Math.PI : 0.45 * (1.1 - r * 0.5));
-      v.set(Math.cos(t) * r * scale, gauss() * 0.06 * scale * (1 - r), Math.sin(t) * r * scale);
-      v.applyAxisAngle(new THREE.Vector3(1, 0, 0), tiltX);
-    });
-    this.shapes.set('galaxy', spiral(3.4, 1.1));
-    this.shapes.set('disc', spiral(2.4, 1.15));
-    const visible = this.defs.filter((d) => !d.hidden && d.glyph !== 'you');
-    this.shapes.set('constellation', make((i, v) => {
-      const d = visible[i % visible.length];
-      v.set(...d.pos).add(new THREE.Vector3().randomDirection().multiplyScalar(Math.pow(Math.random(), 2) * 0.55));
-    }));
+  private shape(key: ShapeKey): { shape: Shape; key: ShapeKey } {
+    if (key === 'portrait' && !this.shapes.portrait) return { shape: this.shapes.swirl!, key: 'swirl' };
+    if (key === 'brain' && !this.shapes.brain) this.shapes.brain = brainShape(this.n);
+    return { shape: this.shapes[key]!, key };
   }
 
-  private buildCloud() {
-    this.cloudPos = new Float32Array(this.shapes.get('cloud')!);
-    const col = new Float32Array(N * 3);
-    for (let i = 0; i < N; i++) {
-      const k = Math.random();
-      col.set(k < 0.6 ? [0.92, 0.93, 1] : k < 0.85 ? [0.7, 0.76, 1] : [1, 0.85, 0.65], i * 3);
-    }
-    const g = new THREE.BufferGeometry();
-    g.setAttribute('position', new THREE.BufferAttribute(this.cloudPos, 3));
-    g.setAttribute('color', new THREE.BufferAttribute(col, 3));
-    this.cloud = new THREE.Points(g, new THREE.PointsMaterial({ size: 0.045, map: this.dotTex, vertexColors: true, transparent: true, opacity: 0.9, depthWrite: false, blending: THREE.AdditiveBlending }));
-    this.world.add(this.cloud);
+  /* ---------------- camera poses ---------------- */
 
-    // bright heart of the cloud
-    const heart = new THREE.Sprite(new THREE.SpriteMaterial({ map: this.glowTex, color: 0xffffff, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
-    heart.scale.setScalar(1.1);
-    heart.name = 'heart';
-    this.world.add(heart);
+  private get narrow() {
+    return innerWidth < 760;
   }
 
-  private glyphFor(def: NodeDef): THREE.Object3D | undefined {
-    const mat = new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.55 });
-    const edges = (geo: THREE.BufferGeometry) => new THREE.LineSegments(new THREE.EdgesGeometry(geo), mat);
-    const s = def.size;
-    switch (def.glyph) {
-      case 'icosa': return edges(new THREE.IcosahedronGeometry(0.42 * s, 1));
-      case 'octa': return edges(new THREE.OctahedronGeometry(0.4 * s, 0));
-      case 'dodeca': return edges(new THREE.DodecahedronGeometry(0.36 * s, 0));
-      case 'orbit': {
-        const g = new THREE.Group();
-        for (let i = 0; i < 2; i++) {
-          const ring = new THREE.Mesh(new THREE.TorusGeometry(0.45 * s, 0.004, 6, 80), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.6 }));
-          ring.rotation.set(i ? 1.2 : -0.5, i ? 0.4 : 0.9, 0);
-          g.add(ring);
-        }
-        return g;
-      }
-      case 'rings': {
-        const g = new THREE.Group();
-        for (let i = 1; i <= 3; i++) {
-          const ring = new THREE.Mesh(new THREE.RingGeometry(0.18 * i * s, 0.18 * i * s + 0.008, 64), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.5 - i * 0.1, side: THREE.DoubleSide }));
-          g.add(ring);
-        }
-        return g;
-      }
-      case 'cluster': return edges(new THREE.BoxGeometry(0.42 * s, 0.42 * s, 0.42 * s));
-      default: return undefined;
+  private poseFor(cam: CamKey): Pose {
+    const m = this.narrow;
+    const O = new THREE.Vector3();
+    switch (cam) {
+      case 'gate':
+        return m ? pose(O, 16.5, 16 * DEG, -10 * DEG, 58 * DEG, 0, 1.8) : pose(O, 10.8, 17 * DEG, -10 * DEG, 30 * DEG, 0, 1.25);
+      case 'front':
+        return pose(new THREE.Vector3(0, -0.45, 0), m ? 11.8 : 8.4, 0, 0);
+      case 'brain':
+        return pose(BRAIN_CENTER, m ? 6.8 : 4.6, 6 * DEG, 32 * DEG);
+      case 'form':
+        return pose(O, m ? 18 : 12, 30 * DEG, -24 * DEG, 0, 0, m ? 1.4 : 0.7);
+      case 'turn':
+        return pose(O, m ? 17 : 11.2, 36 * DEG, 14 * DEG, 4 * DEG, 0, m ? 1.4 : 0.7);
+      case 'overview':
+      default:
+        return pose(O, m ? 21 : 13.8, 38 * DEG, 0, 0, 0, m ? 1.8 : 0.9);
     }
   }
 
-  private buildNodes() {
-    for (const def of this.defs) {
-      const group = new THREE.Group();
-      group.position.set(...def.pos);
-      const color = new THREE.Color(def.color);
-      const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: this.glowTex, color, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending }));
-      glow.scale.setScalar((def.glyph === 'core' ? 1.4 : def.glyph === 'nebula' ? 2.6 : 0.8) * def.size);
-      group.add(glow);
+  /** Where the camera sits to look at one system, keeping it clear of the side panel. */
+  private focusPose(body: Body): Pose {
+    const at = body.group.getWorldPosition(new THREE.Vector3());
+    const id = body.def.id;
+    const curAzim = this.pose.azim + this.user.azim;
+    let dist = clamp(body.reach * 3.1, 1.6, 4.2);
+    let elev = 32 * DEG;
+    // look outward from the galaxy, so the bright core stays behind the camera,
+    // turning no further than needed from where the visitor is looking now
+    const outward = Math.atan2(at.x, at.z) + Math.PI;
+    let off = (curAzim - outward) % (Math.PI * 2);
+    if (off > Math.PI) off -= Math.PI * 2;
+    if (off < -Math.PI) off += Math.PI * 2;
+    let azim = outward + clamp(off, -40 * DEG, 40 * DEG);
+    if (id === 'janakan') {
+      dist = 7;
+      elev = 40 * DEG;
+      azim = curAzim;
+    } else if (body.def.kind === 'ship') {
+      dist = 1.05;
+      elev = 20 * DEG;
+      azim = Math.atan2(at.x, at.z) + 128 * DEG;
+    }
+    if (this.narrow) dist *= 1.25;
+    const halfH = Math.tan((this.camera.fov * DEG) / 2) * dist;
+    const panX = this.narrow ? 0 : -0.42 * halfH * this.camera.aspect;
+    const panY = this.narrow ? 0.5 * halfH : 0;
+    return pose(at, dist, elev, azim, 0, panX, panY);
+  }
 
-      const glyph = this.glyphFor(def);
-      if (glyph) group.add(glyph);
-
-      // planets / satellites around the node
-      let satMat: THREE.PointsMaterial | undefined;
-      let satLineMat: THREE.LineBasicMaterial | undefined;
-      if (def.satellites > 0) {
-        const sp = new Float32Array(def.satellites * 3);
-        const lines: number[] = [];
-        for (let i = 0; i < def.satellites; i++) {
-          const a = (i / def.satellites) * Math.PI * 2 + Math.random() * 0.6;
-          const r = (def.glyph === 'cluster' ? 1.1 : 0.75) + Math.random() * 0.5;
-          const v = new THREE.Vector3(Math.cos(a) * r, Math.sin(a) * r * 0.75, gauss() * 0.4);
-          sp.set([v.x, v.y, v.z], i * 3);
-          lines.push(0, 0, 0, v.x, v.y, v.z);
-        }
-        const sg = new THREE.BufferGeometry();
-        sg.setAttribute('position', new THREE.BufferAttribute(sp, 3));
-        satMat = new THREE.PointsMaterial({ size: 0.13, map: this.dotTex, color: 0xdde4ff, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending });
-        group.add(new THREE.Points(sg, satMat));
-        const lg = new THREE.BufferGeometry();
-        lg.setAttribute('position', new THREE.Float32BufferAttribute(lines, 3));
-        satLineMat = new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0 });
-        group.add(new THREE.LineSegments(lg, satLineMat));
-      }
-
-      // link to the centre (slightly curved)
-      let line: THREE.Line | undefined;
-      let lineMat: THREE.LineBasicMaterial | undefined;
-      if (def.glyph !== 'core' && def.glyph !== 'you') {
-        const end = new THREE.Vector3(...def.pos);
-        const mid = end.clone().multiplyScalar(0.5).add(new THREE.Vector3(0, 0.35, 0.3));
-        const pts = new THREE.QuadraticBezierCurve3(new THREE.Vector3(), mid, end).getPoints(48);
-        lineMat = new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0 });
-        line = new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), lineMat);
-        this.world.add(line);
-      }
-
-      if (def.glyph === 'you') {
-        // the visitor's dotted blue path into the galaxy
-        const start = new THREE.Vector3(...def.pos);
-        const pts = new THREE.QuadraticBezierCurve3(start, new THREE.Vector3(start.x * 0.2, start.y * 0.15 + 1.2, 0.6), new THREE.Vector3()).getPoints(70);
-        const g = new THREE.BufferGeometry().setFromPoints(pts);
-        this.youLine = new THREE.Points(g, new THREE.PointsMaterial({ size: 0.07, map: this.dotTex, color: BLUE, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending }));
-        this.world.add(this.youLine);
-      }
-
-      group.visible = !def.hidden;
-      if (line) line.visible = !def.hidden;
-      this.world.add(group);
-      this.nodes.set(def.id, { def, group, glow, glyph, line, lineMat, satMat, satLineMat });
-      const label = this.labelLayer.querySelector<HTMLElement>(`[data-node="${def.id}"]`);
-      if (label) this.labels.set(def.id, label);
+  private setPose(to: Pose, dur: number) {
+    // fold the visitor's own orbit into the start, so nothing jumps
+    this.pose.azim += this.user.azim;
+    this.pose.elev = clamp(this.pose.elev + this.user.elev, -1.3, 1.36);
+    this.pose.dist *= this.user.zoom;
+    this.user = { azim: 0, elev: 0, zoom: 1 };
+    this.poseFrom = clonePose(this.pose);
+    this.poseTo = clonePose(to);
+    let d = (to.azim - this.poseFrom.azim) % (Math.PI * 2);
+    if (d > Math.PI) d -= Math.PI * 2;
+    if (d < -Math.PI) d += Math.PI * 2;
+    this.poseTo.azim = this.poseFrom.azim + d;
+    if (this.reduce || dur <= 0.02) {
+      this.pose = clonePose(this.poseTo);
+      this.poseT = 1;
+    } else {
+      this.poseT = 0;
+      this.poseDur = dur;
     }
   }
 
-  /* ---------- public controls ---------- */
-
-  morphTo(shape: ShapeName, dur = 1.8) {
-    this.from.set(this.cloudPos);
-    this.to.set(this.shapes.get(shape)!);
-    this.morph = { t: 0, dur: this.reduce ? 0.01 : dur };
+  private applyCamera() {
+    const p = this.pose;
+    const elev = clamp(p.elev + this.user.elev, -1.3, 1.36);
+    const azim = p.azim + this.user.azim;
+    const dist = p.dist * this.user.zoom;
+    const ce = Math.cos(elev);
+    const pos = this.tmp.set(ce * Math.sin(azim), Math.sin(elev), ce * Math.cos(azim)).multiplyScalar(dist).add(p.target);
+    const f = this.tmp2.copy(p.target).sub(pos).normalize();
+    const r = new THREE.Vector3().crossVectors(f, Y).normalize();
+    const u = new THREE.Vector3().crossVectors(r, f);
+    const cr = Math.cos(p.roll);
+    const sr = Math.sin(p.roll);
+    const up = u.clone().multiplyScalar(cr).addScaledVector(r, sr);
+    const right = r.clone().multiplyScalar(cr).addScaledVector(u, -sr);
+    // a little parallax from the pointer
+    const par = this.reduce ? 0 : this.focused ? 0.06 : this.mode === 'explore' ? 0.3 : 0.14;
+    const shift = right.clone().multiplyScalar(-p.panX + this.smoothPointer.x * par * (dist / 10)).addScaledVector(up, -p.panY + this.smoothPointer.y * par * 0.6 * (dist / 10));
+    this.camera.position.copy(pos).add(shift);
+    this.camera.up.copy(up);
+    this.camera.lookAt(this.tmp2.copy(p.target).add(shift));
   }
 
-  setCloudOpacity(v: number) { this.cloudOpacity.target = v; }
-  setNodesVisible(on: boolean) { this.nodesOpacity.target = on ? 1 : 0; }
+  /* ---------------- systems ---------------- */
 
-  flyTo(pos: THREE.Vector3, look: THREE.Vector3, dur = 2) {
-    this.camFrom.pos.copy(this.cam.pos);
-    this.camFrom.look.copy(this.cam.look);
-    this.camTo.pos.copy(pos);
-    this.camTo.look.copy(look);
-    this.camT = { t: 0, dur: this.reduce ? 0.01 : dur };
+  private placeSystems(mode: SystemsMode, dur: number) {
+    this.systemsMode = mode;
+    for (const [id, body] of this.bodies) {
+      const def = body.def;
+      let p1: THREE.Vector3;
+      let s1 = 1;
+      let f1 = 1;
+      if (mode === 'brain') {
+        p1 = def.brain ? brainPoint(...def.brain) : new THREE.Vector3(...def.pos);
+        s1 = def.brain ? 0.4 : 0.001;
+        f1 = def.brain ? 1 : 0;
+      } else if (mode === 'galaxy') {
+        // the visitor's ship only arrives once the story is over
+        const away = def.hidden || (def.kind === 'ship' && this.mode !== 'explore');
+        p1 = new THREE.Vector3(...def.pos);
+        f1 = away ? 0 : 1;
+        s1 = away ? 0.001 : 1;
+      } else {
+        p1 = body.group.position.clone();
+        s1 = 0.001;
+        f1 = 0;
+      }
+      const cur = this.places.get(id);
+      const f0 = cur ? this.fadeOf(cur) : 0;
+      const p0 = f0 < 0.02 ? p1.clone() : body.group.position.clone();
+      this.places.set(id, { p0, s0: f0 < 0.02 ? 0.001 : body.group.scale.x, f0, p1, s1, f1, t: this.reduce ? 1 : 0, dur: Math.max(dur, 0.01) });
+    }
   }
 
-  gateView() { this.mode = 'gate'; this.flyTo(new THREE.Vector3(0, -1.6, 8.5), new THREE.Vector3(0, -1.6, 0), 0.01); }
-  storyView() { this.mode = 'story'; this.flyTo(new THREE.Vector3(0, 0, 7.5), new THREE.Vector3(0, 0, 0), 2.5); }
-  overview(dur = 2.4) {
+  private fadeOf(pl: Place) {
+    return pl.f0 + (pl.f1 - pl.f0) * ease(Math.min(1, pl.t));
+  }
+
+  revealNode(id: string) {
+    const b = this.bodies.get(id);
+    if (!b) return;
+    b.def.hidden = false;
+    if (this.systemsMode === 'galaxy') this.placeSystems('galaxy', 2);
+  }
+
+  /* ---------------- the story ---------------- */
+
+  /** The galaxy as it is at the gate: tilted like a photo of a real galaxy. */
+  gate() {
+    this.mode = 'gate';
+    this.stars.morphTo(this.shapes.galaxy!, 'galaxy', 0.01, { spinAxis: Y, spinSpeed: this.reduce ? 0 : 0.022 });
+    this.fxTarget = 1;
+    this.fx.setOpacity(1);
+    this.bloomTarget = GLOW_PHOTO;
+    this.labelMode = 'none';
+    this.placeSystems('hidden', 0.01);
+    this.focused = null;
+    this.setPose(this.poseFor('gate'), 0.01);
+  }
+
+  applyStep(step: StoryStep) {
+    this.mode = 'story';
+    this.focused = null;
+    const secs = step.ms / 1000;
+    const { shape, key } = this.shape(step.shape);
+    if (this.stars.current !== key) {
+      const spin =
+        key === 'galaxy' ? { spinAxis: Y, spinSpeed: 0.05 } : key === 'swirl' ? { spinAxis: Z, spinSpeed: 0.32 } : { spinAxis: Y, spinSpeed: 0 };
+      const dur = key === 'point' ? 2.2 : key === 'galaxy' ? 3.2 : key === 'brain' ? 2.8 : 2.4;
+      this.stars.morphTo(shape, key, this.reduce ? 0.01 : dur, { ...spin, spinSpeed: this.reduce ? 0 : spin.spinSpeed, swirl: key === 'galaxy' ? 0.9 : 0.55 });
+    }
+    this.fxTarget = key === 'galaxy' ? 1 : 0;
+    this.bloomTarget = key === 'galaxy' ? GLOW_PHOTO : glowSoft(key === 'portrait' ? 0.45 : key === 'brain' ? 0.6 : key === 'point' ? 1.0 : 0.8);
+    this.setPose(this.poseFor(step.cam), step.cam === 'brain' ? secs + 0.6 : Math.min(secs * 0.95, 3.4));
+    if (step.systems !== this.systemsMode) this.placeSystems(step.systems, step.systems === 'galaxy' ? 3.0 : 1.8);
+    this.labelMode = step.labels ?? 'none';
+  }
+
+  explore() {
     this.mode = 'explore';
-    const narrow = innerWidth < 760;
-    this.flyTo(new THREE.Vector3(0.4, narrow ? 1.2 : 0.6, narrow ? 19 : 12.5), new THREE.Vector3(0.4, narrow ? 0.6 : 0.2, 0), dur);
+    if (this.stars.current !== 'galaxy') this.stars.morphTo(this.shapes.galaxy!, 'galaxy', this.reduce ? 0.01 : 2.6, { spinAxis: Y, spinSpeed: 0, swirl: 0.9 });
+    else this.stars.spin.speed = 0;
+    this.fxTarget = 1;
+    this.bloomTarget = GLOW_PHOTO;
+    this.placeSystems('galaxy', 2.4);
+    this.labelMode = 'all';
+    this.focus(null);
   }
 
   focus(id: string | null) {
     this.focused = id;
-    if (!id) { this.overview(1.8); return; }
-    const n = this.nodes.get(id);
-    if (!n) return;
-    const p = new THREE.Vector3(...n.def.pos).applyMatrix4(this.world.matrixWorld);
-    const narrow = innerWidth < 760;
-    // keep the focused star left of centre, where the side panel isn't
-    const right = new THREE.Vector3(1, 0, 0);
-    const look = p.clone().add(right.multiplyScalar(narrow ? 0 : 1.9)).add(new THREE.Vector3(0, narrow ? -1.2 : 0, 0));
-    this.flyTo(p.clone().add(new THREE.Vector3(narrow ? 0 : 1.9, narrow ? -0.6 : 0.3, narrow ? 6.5 : 5.2)), look, 1.8);
+    for (const [bid, b] of this.bodies) b.setEmphasis(id && bid !== id ? 0.4 : 1);
+    if (!id) {
+      if (this.mode === 'explore') this.setPose(this.poseFor('overview'), 2.0);
+      return;
+    }
+    const b = this.bodies.get(id);
+    if (b) this.setPose(this.focusPose(b), 2.0);
   }
 
-  revealNode(id: string) {
-    const n = this.nodes.get(id);
-    if (!n) return;
-    n.def.hidden = false;
-    n.group.visible = true;
-    if (n.line) n.line.visible = true;
-  }
+  /* ---------------- input ---------------- */
 
-  /* ---------- loop ---------- */
-
-  private resize() {
-    const w = innerWidth, h = innerHeight;
-    this.renderer.setSize(w, h, false);
-    this.camera.aspect = w / h;
-    this.camera.fov = w < 760 ? 62 : 50;
-    this.camera.updateProjectionMatrix();
+  private onDown(e: PointerEvent) {
+    this.drag = { down: true, moved: 0, x: e.clientX, y: e.clientY };
   }
 
   private onMove(e: PointerEvent) {
     this.pointer.set((e.clientX / innerWidth) * 2 - 1, -(e.clientY / innerHeight) * 2 + 1);
-    if (this.drag.active && this.mode === 'explore') {
-      this.drag.targetYaw += (e.clientX - this.drag.x) * 0.004;
-      this.drag.targetYaw = Math.max(-0.9, Math.min(0.9, this.drag.targetYaw));
-      this.drag.x = e.clientX;
+    if (!this.drag.down) return;
+    const dx = e.clientX - this.drag.x;
+    const dy = e.clientY - this.drag.y;
+    this.drag.moved += Math.abs(dx) + Math.abs(dy);
+    this.drag.x = e.clientX;
+    this.drag.y = e.clientY;
+    if (this.mode !== 'explore') return;
+    this.user.azim -= dx * 0.005;
+    const base = this.pose.elev;
+    this.user.elev = clamp(this.user.elev + dy * 0.004, 0.1 - base, 1.3 - base);
+  }
+
+  private onUp(e: PointerEvent) {
+    if (!this.drag.down) return;
+    this.drag.down = false;
+    if (this.drag.moved > 8 || this.mode !== 'explore') return;
+    const id = this.pickAt(new THREE.Vector2((e.clientX / innerWidth) * 2 - 1, -(e.clientY / innerHeight) * 2 + 1));
+    if (id) this.onPick(id);
+  }
+
+  private onWheel(e: WheelEvent) {
+    if (this.mode !== 'explore') return;
+    e.preventDefault();
+    this.user.zoom = clamp(this.user.zoom * Math.exp(e.deltaY * 0.001), this.focused ? 0.6 : 0.55, this.focused ? 2.2 : 1.5);
+  }
+
+  private pickAt(ndc: THREE.Vector2): string | null {
+    this.raycaster.setFromCamera(ndc, this.camera);
+    const picks = [...this.bodies.values()].filter((b) => b.group.visible && !b.def.hidden).map((b) => b.pick);
+    const hit = this.raycaster.intersectObjects(picks, false)[0];
+    return hit ? (hit.object.userData.id as string) : null;
+  }
+
+  /* ---------------- frame loop ---------------- */
+
+  private sizeOf(el: HTMLElement): [number, number] {
+    let size = this.labelSizes.get(el);
+    if (!size) {
+      size = [el.offsetWidth, el.offsetHeight];
+      if (size[0]) this.labelSizes.set(el, size);
+    }
+    return size;
+  }
+
+  /** Left edge for a label beside a point, flipped to the left side when it would run off screen. */
+  private labelX(el: HTMLElement, x: number, off: number) {
+    const [lw] = this.sizeOf(el);
+    const flip = x + off + lw > innerWidth - 10 && x - off - lw > 10;
+    el.classList.toggle('is-flip', flip);
+    return flip ? x - off - lw : x + off;
+  }
+
+  private resize() {
+    this.labelSizes = new WeakMap();
+    const w = innerWidth;
+    const h = innerHeight;
+    this.camera.aspect = w / h;
+    this.camera.fov = w < 760 ? 62 : 50;
+    this.camera.updateProjectionMatrix();
+    this.renderer.setPixelRatio(this.pr);
+    this.renderer.setSize(w, h, false);
+    this.composer.setPixelRatio(this.pr);
+    this.composer.setSize(w, h);
+    this.stars.setViewport(h * this.pr, this.camera.fov, this.pr);
+    if (this.focused && this.mode === 'explore') this.focus(this.focused);
+  }
+
+  /** Drop resolution on slow devices so the galaxy keeps moving smoothly. */
+  private adapt(dt: number) {
+    if (++this.frames < 90) return;
+    if (dt > 1 / 38) this.slowFrames++;
+    else this.slowFrames = Math.max(0, this.slowFrames - 1);
+    if (this.slowFrames > 45 && this.pr > 1) {
+      this.pr = Math.max(1, this.pr - 0.25);
+      this.slowFrames = 0;
+      this.resize();
     }
   }
 
   private frame() {
-    const dt = Math.min(this.clock.getDelta(), 0.05);
-    const t = this.clock.elapsedTime;
+    this.timer.update();
+    const dt = Math.min(this.timer.getDelta(), this.maxDt);
+    const t = this.timer.getElapsed();
+    this.adapt(dt);
+    const moving = !this.reduce;
 
-    // morph the cloud
-    if (this.morph.t < 1) {
-      this.morph.t = Math.min(1, this.morph.t + dt / this.morph.dur);
-      const k = ease(this.morph.t);
-      for (let i = 0; i < N * 3; i++) this.cloudPos[i] = this.from[i] + (this.to[i] - this.from[i]) * k;
-      (this.cloud.geometry.attributes.position as THREE.BufferAttribute).needsUpdate = true;
+    this.stars.update(dt, t);
+    if (this.stars.current === 'galaxy') this.fxAngle = this.stars.spin.angle;
+    this.fx.disc.rotation.y = this.fxAngle;
+    const fxNow = this.fx.currentOpacity;
+    const fxRate = this.fxTarget > fxNow ? 0.9 : 2.2;
+    this.fx.setOpacity(fxNow + (this.fxTarget - fxNow) * (1 - Math.exp(-dt * fxRate)));
+    this.fx.update(t, this.pr, this.camera);
+    const kb = 1 - Math.exp(-dt * 2);
+    const [bs, br, bt] = this.bloomTarget;
+    this.bloom.strength += (bs - this.bloom.strength) * kb;
+    this.bloom.radius += (br - this.bloom.radius) * kb;
+    this.bloom.threshold += (bt - this.bloom.threshold) * kb;
+
+    // systems turn with the galaxy while it forms, and stay put inside the brain
+    this.systems.rotation.y = this.stars.current === 'galaxy' ? this.stars.spin.angle : 0;
+    for (const [id, body] of this.bodies) {
+      const pl = this.places.get(id);
+      if (pl) {
+        if (pl.t < 1) pl.t = Math.min(1, pl.t + dt / pl.dur);
+        const k = ease(pl.t);
+        body.group.position.lerpVectors(pl.p0, pl.p1, k);
+        body.group.scale.setScalar(pl.s0 + (pl.s1 - pl.s0) * k);
+        body.setFade(this.fadeOf(pl));
+      }
+      if (body instanceof Ship) body.aim(this.tmp.set(0, 0, 0));
+      body.update(dt, t, moving, this.camera);
     }
-    this.cloudOpacity.v += (this.cloudOpacity.target - this.cloudOpacity.v) * 0.04;
-    (this.cloud.material as THREE.PointsMaterial).opacity = this.cloudOpacity.v;
-    if (!this.reduce) this.cloud.rotation.y += dt * (this.mode === 'gate' ? 0.06 : 0.02);
-    const heart = this.world.getObjectByName('heart') as THREE.Sprite;
-    heart.scale.setScalar(0.9 + Math.sin(t * 1.3) * 0.08);
 
-    // nodes fade, glyphs turn, focus colours
-    this.nodesOpacity.v += (this.nodesOpacity.target - this.nodesOpacity.v) * 0.05;
-    const o = this.nodesOpacity.v;
-    for (const [id, n] of this.nodes) {
-      const isFocus = this.focused === id;
-      const dim = this.focused && !isFocus ? 0.35 : 1;
-      (n.glow.material as THREE.SpriteMaterial).opacity = o * dim * (n.def.glyph === 'nebula' ? 0.5 : 1);
-      (n.glow.material as THREE.SpriteMaterial).color.lerp(isFocus ? BLUE : new THREE.Color(n.def.color), 0.08);
-      if (n.glyph && !this.reduce) { n.glyph.rotation.y += dt * 0.25; n.glyph.rotation.x += dt * 0.08; }
-      if (n.glyph) n.glyph.traverse((obj) => {
-        const m = (obj as THREE.Mesh).material as THREE.Material & { opacity: number };
-        if (m && 'opacity' in m) m.opacity = o * dim * 0.6;
-      });
-      if (n.satMat) n.satMat.opacity = o * dim * 0.9;
-      if (n.satLineMat) n.satLineMat.opacity = o * dim * 0.1;
-      if (n.lineMat) {
-        n.lineMat.opacity = o * (isFocus ? 0.85 : this.focused ? 0.06 : 0.16);
-        n.lineMat.color.lerp(isFocus ? BLUE : new THREE.Color(0xffffff), 0.1);
+    // camera
+    if (this.poseT < 1) {
+      this.poseT = Math.min(1, this.poseT + dt / this.poseDur);
+      const k = ease(this.poseT);
+      const a = this.poseFrom;
+      const b = this.poseTo;
+      this.pose.target.lerpVectors(a.target, b.target, k);
+      this.pose.dist = a.dist + (b.dist - a.dist) * k;
+      this.pose.elev = a.elev + (b.elev - a.elev) * k;
+      this.pose.azim = a.azim + (b.azim - a.azim) * k;
+      this.pose.roll = a.roll + (b.roll - a.roll) * k;
+      this.pose.panX = a.panX + (b.panX - a.panX) * k;
+      this.pose.panY = a.panY + (b.panY - a.panY) * k;
+    }
+    if (moving) {
+      if (this.mode === 'explore' && !this.focused && !this.drag.down) this.user.azim += dt * 0.018;
+      if (this.mode === 'gate') this.pose.azim += dt * 0.004;
+      this.smoothPointer.lerp(this.pointer, 1 - Math.exp(-dt * 2.5));
+    }
+    this.applyCamera();
+
+    // hover: highlight the label and show a pointer over clickable systems
+    if (this.mode === 'explore' && !this.drag.down && this.frames % 3 === 0) {
+      const id = this.pickAt(this.pointer);
+      if (id !== this.hover) {
+        this.hover = id;
+        this.canvas.style.cursor = id ? 'pointer' : '';
       }
     }
-    if (this.youLine) {
-      const m = this.youLine.material as THREE.PointsMaterial;
-      m.opacity = o * (0.55 + Math.sin(t * 2) * 0.25);
-    }
 
-    // camera tween + gentle parallax + drag yaw
-    if (this.camT.t < 1) {
-      this.camT.t = Math.min(1, this.camT.t + dt / this.camT.dur);
-      const k = ease(this.camT.t);
-      this.cam.pos.lerpVectors(this.camFrom.pos, this.camTo.pos, k);
-      this.cam.look.lerpVectors(this.camFrom.look, this.camTo.look, k);
-    }
-    this.drag.yaw += (this.drag.targetYaw - this.drag.yaw) * 0.06;
-    this.world.rotation.y = this.drag.yaw + (this.reduce || this.mode !== 'explore' || this.focused ? 0 : Math.sin(t * 0.05) * 0.12);
-    const par = this.reduce ? 0 : this.mode === 'explore' ? 0.35 : 0.15;
-    this.camera.position.set(this.cam.pos.x + this.pointer.x * par, this.cam.pos.y + this.pointer.y * par * 0.6, this.cam.pos.z);
-    this.camera.lookAt(this.cam.look);
-
-    this.renderer.render(this.scene, this.camera);
-    this.placeLabels(o);
+    this.composer.render(dt);
+    this.placeLabels();
   }
 
-  private placeLabels(o: number) {
-    const v = new THREE.Vector3();
+  /* ---------------- labels ---------------- */
+
+  private pxPerUnit(depth: number) {
+    return innerHeight / 2 / Math.tan((this.camera.fov * DEG) / 2) / Math.max(depth, 0.01);
+  }
+
+  private placeLabels() {
+    const w = innerWidth;
+    const h = innerHeight;
+    const v = this.tmp;
+    const camPos = this.camera.position;
+    const shown: { id: string; el: HTMLElement; x: number; y: number; off: number; rank: number }[] = [];
     for (const [id, el] of this.labels) {
-      const n = this.nodes.get(id)!;
-      if (n.def.hidden || o < 0.05) { el.style.opacity = '0'; el.style.pointerEvents = 'none'; continue; }
-      n.group.getWorldPosition(v);
+      const b = this.bodies.get(id)!;
+      const pl = this.places.get(id);
+      const fade = pl ? this.fadeOf(pl) : 0;
+      const wanted =
+        !b.def.hidden &&
+        fade > 0.6 &&
+        (this.labelMode === 'all' || (this.labelMode === 'founders' && (b.def.founder || b.def.kind === 'core'))) &&
+        !this.focused;
+      b.group.getWorldPosition(v);
+      const depth = v.distanceTo(camPos);
       v.project(this.camera);
-      const behind = v.z > 1;
-      const x = (v.x * 0.5 + 0.5) * innerWidth;
-      const y = (-v.y * 0.5 + 0.5) * innerHeight;
-      el.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`;
-      const dim = this.focused && this.focused !== id ? 0.35 : 1;
-      el.style.opacity = behind ? '0' : String(o * dim);
-      el.style.pointerEvents = behind ? 'none' : 'auto';
-      el.classList.toggle('is-focus', this.focused === id);
+      const behind = v.z > 1 || v.z < -1;
+      if (!wanted || behind) {
+        el.style.opacity = '0';
+        el.style.pointerEvents = 'none';
+        el.tabIndex = wanted ? 0 : -1;
+        continue;
+      }
+      const x = (v.x * 0.5 + 0.5) * w;
+      const y = (-v.y * 0.5 + 0.5) * h;
+      const off = Math.min(0.085 * b.group.scale.x * 3.4 * this.pxPerUnit(depth), 60);
+      shown.push({ id, el, x, y, off, rank: b.def.kind === 'core' ? 0 : b.def.founder ? 1 : 2 });
+    }
+
+    // Each label takes the first side of its star (keeping last frame's if it still fits) where
+    // it stays on screen and covers no other label or star. On a phone the galaxy fills the width.
+    shown.sort((a, b) => a.rank - b.rank);
+    const taken: number[][] = shown.map(({ x, y, off }) => [x - off * 0.6, y - off * 0.6, x + off * 0.6, y + off * 0.6]);
+    for (const L of shown) {
+      const [lw, lh] = this.sizeOf(L.el);
+      const at: Record<LabelSide, [number, number]> = {
+        r: [L.x + L.off, L.y - lh / 2],
+        l: [L.x - L.off - lw, L.y - lh / 2],
+        b: [L.x - lw / 2, L.y + L.off * 0.8],
+        t: [L.x - lw / 2, L.y - L.off * 0.8 - lh],
+      };
+      const prev = this.labelSide.get(L.id) ?? 'r';
+      let side = prev;
+      let best = Infinity;
+      for (const s of [prev, ...LABEL_SIDES]) {
+        const [lx, ly] = at[s];
+        let cost = (Math.max(0, 6 - lx) + Math.max(0, lx + lw - (w - 6))) * lh * 4;
+        cost += (Math.max(0, 6 - ly) + Math.max(0, ly + lh - (h - 6))) * lw * 4;
+        for (const [a, b, c, d] of taken) {
+          const ox = Math.min(lx + lw + 4, c) - Math.max(lx - 4, a);
+          const oy = Math.min(ly + lh, d) - Math.max(ly, b);
+          if (ox > 0 && oy > 0) cost += ox * oy;
+        }
+        if (cost < best) {
+          best = cost;
+          side = s;
+          if (cost === 0) break;
+        }
+      }
+      this.labelSide.set(L.id, side);
+      const lx = Math.min(Math.max(at[side][0], 6), w - lw - 6);
+      const ly = at[side][1];
+      taken.push([lx, ly, lx + lw, ly + lh]);
+      const el = L.el;
+      el.classList.toggle('is-flip', side === 'l');
+      el.style.transform = `translate(${lx.toFixed(1)}px, ${(ly + lh / 2).toFixed(1)}px)`;
+      el.style.opacity = '1';
+      el.style.pointerEvents = this.mode === 'explore' ? 'auto' : 'none';
+      el.tabIndex = this.mode === 'explore' ? 0 : -1;
+      el.classList.toggle('is-hover', this.hover === L.id);
+    }
+
+    for (const [id, list] of this.planetLabels) {
+      const show = this.focused === id && this.poseT > 0.85;
+      for (const { el, anchor } of list) {
+        if (!show) {
+          el.style.opacity = '0';
+          continue;
+        }
+        anchor.getWorldPosition(v);
+        const depth = v.distanceTo(camPos);
+        v.project(this.camera);
+        if (v.z > 1) {
+          el.style.opacity = '0';
+          continue;
+        }
+        const x = (v.x * 0.5 + 0.5) * w;
+        const y = (-v.y * 0.5 + 0.5) * h;
+        const r = ((anchor as THREE.Mesh).geometry as THREE.SphereGeometry).parameters.radius;
+        const off = r * anchor.getWorldScale(this.tmp2).x * this.pxPerUnit(depth) + 8;
+        el.style.transform = `translate(${this.labelX(el, x, off).toFixed(1)}px, ${y.toFixed(1)}px)`;
+        el.style.opacity = '1';
+      }
     }
   }
 }
 
 export function webglAvailable(): boolean {
   try {
-    const c = document.createElement('canvas');
-    return !!(c.getContext('webgl2') || c.getContext('webgl'));
+    return !!document.createElement('canvas').getContext('webgl2');
   } catch {
     return false;
   }

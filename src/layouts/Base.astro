@@ -6,17 +6,24 @@ import Starfield from '../components/Starfield.astro';
 import Nav from '../components/Nav.astro';
 import Footer from '../components/Footer.astro';
 import site from '../data/site.json';
+import { getImage } from 'astro:assets';
+import portrait from '../assets/photos/portrait.jpg';
+import atWork from '../assets/photos/at-work.jpg';
 
 interface Props { title?: string; description?: string; bare?: boolean; }
 const { title, description = site.positioning.summary, bare = false } = Astro.props;
 const fullTitle = title ? `${title} · ${site.name}` : `${site.name}: ${site.positioning.headline}`;
 const canonical = new URL(Astro.url.pathname, Astro.site);
+const share = await getImage({ src: atWork, width: 1200, format: 'jpeg' });
+const shareUrl = new URL(share.src, 'https://janakan.xyz').href;
+const portraitImg = await getImage({ src: portrait, width: 840, format: 'jpeg' });
 const jsonLd = {
   '@context': 'https://schema.org',
   '@type': 'Person',
   name: site.name,
   url: 'https://janakan.xyz',
   jobTitle: 'Founder & Chief Operating Officer',
+  image: new URL(portraitImg.src, 'https://janakan.xyz').href,
   address: { '@type': 'PostalAddress', addressLocality: 'Colombo', addressCountry: 'LK' },
   sameAs: Object.values(site.social),
 };
@@ -35,6 +42,8 @@ const jsonLd = {
     <meta property="og:title" content={fullTitle} />
     <meta property="og:description" content={description} />
     <meta property="og:url" content={canonical} />
+    <meta property="og:image" content={shareUrl} />
+    <meta property="og:image:alt" content="Janakan presenting app wireframes to his team" />
     <meta name="twitter:card" content="summary_large_image" />
     <script type="application/ld+json" set:html={JSON.stringify(jsonLd)} />
   </head>
@@ -46,6 +55,7 @@ const jsonLd = {
     <main id="main"><slot /></main>
     {!bare && <Footer />}
     <script>
+      import '../scripts/glass';
       const io = new IntersectionObserver((entries) => {
         for (const e of entries) if (e.isIntersecting) { e.target.classList.add('is-in'); io.unobserve(e.target); }
       }, { rootMargin: '0px 0px -10% 0px' });

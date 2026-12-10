@@ -3,54 +3,63 @@ import Base from '../layouts/Base.astro';
 import site from '../data/site.json';
 import { getCollection } from 'astro:content';
 import { getCompanies, period, formatYM } from '../lib/companies';
-import type { NodeDef } from '../components/experience/scene';
+import type { SystemDef, StoryStep } from '../components/experience/scene';
+import { Image } from 'astro:assets';
+import portrait from '../assets/photos/portrait.jpg';
+import atWork from '../assets/photos/at-work.jpg';
+import colombo from '../assets/photos/colombo.jpg';
 
 const companies = await getCompanies();
 const byId = Object.fromEntries(companies.map((c) => [c.id, c]));
 const career = companies.filter((c) => c.data.kind === 'career');
 const testimonials = await getCollection('testimonials');
 const perks = await getCollection('perks');
+const wad = byId['we-are-designers'].data;
+const ravana = byId['ravana-industries'].data;
+const paperly = byId['paperly-academy'].data;
 
-// Where every star sits in the 3D galaxy (Janakan at the centre).
-const nodes: NodeDef[] = [
-  { id: 'janakan', label: 'Janakan Mahendrarajah', glyph: 'core', pos: [0, 0, 0], color: '#ffffff', size: 1.2, satellites: 0 },
-  { id: 'we-are-designers', label: 'We Are Designers', glyph: 'icosa', pos: [3.0, 1.0, -0.6], color: '#ffe2b0', size: 1.25, satellites: byId['we-are-designers'].data.planets.length },
-  { id: 'aama', label: 'AAMA', glyph: 'orbit', pos: [-3.0, -0.4, 0.4], color: '#ffd0dc', size: 1.1, satellites: byId['aama'].data.planets.length },
-  { id: 'ravana-industries', label: 'Ravana Industries', glyph: 'octa', pos: [2.0, -2.1, 0.7], color: '#d9d0ff', size: 1.1, satellites: byId['ravana-industries'].data.products.length },
-  { id: 'paperly-academy', label: 'Paperly.Academy', glyph: 'dodeca', pos: [-1.3, -2.5, -0.5], color: '#e6dcff', size: 1, satellites: 2 },
-  { id: 'learned', label: 'Where I learned', glyph: 'cluster', pos: [4.4, 3.4, -2.6], color: '#dce6ff', size: 1, satellites: career.length },
-  { id: 'testimonials', label: 'What people say', glyph: 'rings', pos: [-2.9, 2.4, -1.0], color: '#ffffff', size: 1, satellites: 0 },
-  { id: 'now', label: 'Now', glyph: 'nebula', pos: [0.4, 3.0, -1.6], color: '#ff9fbd', size: 1, satellites: 0 },
-  { id: 'perks', label: 'Perks', glyph: 'spark', pos: [-5.2, 0.6, -2.4], color: '#cfe8ff', size: 0.7, satellites: 0 },
-  { id: 'first-light', label: 'First light', glyph: 'spark', pos: [6.2, -0.8, -3.2], color: '#ffb37a', size: 0.9, satellites: 0, hidden: true },
-  { id: 'you', label: 'You', glyph: 'you', pos: [-4.6, -3.9, 1.6], color: '#7b8cff', size: 0.9, satellites: 0 },
+// Every company is a solar system. Planets are what I did there.
+// pos: where it sits in the galaxy. brain: where it glows inside my head during the intro.
+const systems: SystemDef[] = [
+  { id: 'janakan', label: 'Janakan Mahendrarajah', kind: 'core', color: '#ffd9a8', pos: [0, 0, 0], size: 1, planets: [] },
+  { id: 'we-are-designers', label: 'We Are Designers', kind: 'star', color: wad.starColor, pos: [2.8, 0.22, 1.4], brain: [0.55, 0.35, 0.55], size: 1.25, founder: true, planets: wad.planets.map((p) => ({ name: p.area === 'SuperApp Government Design System' ? 'SuperApp GDS' : p.area })) },
+  { id: 'aama', label: 'AAMA', kind: 'star', color: byId['aama'].data.starColor, pos: [-3.0, 0.22, 1.0], brain: [-0.45, 0.45, 0.5], size: 1.1, founder: true, planets: [{ name: 'AAMA News' }, { name: 'AADS', moons: ['IT support', 'Zoho ERP', 'AI automations'] }] },
+  { id: 'ravana-industries', label: 'Ravana Industries', kind: 'star', color: ravana.starColor, pos: [2.0, 0.22, -2.6], brain: [0.15, -0.05, 0.62], size: 1.1, founder: true, planets: ravana.products.map((p) => ({ name: p.name })) },
+  { id: 'paperly-academy', label: 'Paperly.Academy', kind: 'star', color: paperly.starColor, pos: [-1.2, 0.22, 3.0], brain: [0.85, -0.15, 0.4], size: 1, founder: true, planets: [{ name: 'AI study companion' }, { name: 'Sri Lanka → South Asia' }] },
+  { id: 'learned', label: 'Where I learned', kind: 'star', color: '#9FC3FF', pos: [4.4, 0.22, -0.6], brain: [-0.75, 0, 0.5], size: 0.95, planets: career.map((c) => ({ name: c.data.name })) },
+  { id: 'testimonials', label: 'What people say', kind: 'star', color: '#FF6FAE', pos: [-3.4, 0.22, -2.2], brain: [-0.1, 0.7, 0.35], size: 0.9, planets: testimonials.map((t) => ({ name: t.data.name })) },
+  { id: 'perks', label: 'Perks', kind: 'star', color: '#30E0D0', pos: [-0.6, 0.22, -3.8], brain: [0.35, 0.72, 0.2], size: 0.85, planets: perks.map((p) => ({ name: p.data.name })) },
+  { id: 'now', label: 'Now', kind: 'nebula', color: '#ff6f9c', pos: [0.8, 0.45, 3.9], brain: [0.3, 0.2, -0.3], size: 1, planets: [] },
+  { id: 'first-light', label: 'First light', kind: 'star', color: '#FF9F43', pos: [5.0, 0.22, 2.8], size: 0.8, hidden: true, planets: [{ name: 'Colour The North' }] },
+  { id: 'you', label: 'You', kind: 'ship', color: '#7b8cff', pos: [-6.4, 1.4, -0.4], size: 1, planets: [] },
 ];
 const founderIds = ['we-are-designers', 'aama', 'ravana-industries', 'paperly-academy'];
 
-const story = [
-  { text: 'Hi. I’m Janakan.', shape: 'point', ms: 3000 },
-  { text: 'I started as a design intern in Colombo,', shape: 'screens', ms: 3400 },
-  { text: 'drawing screens for other people’s companies.', shape: 'screens', ms: 3200 },
-  { text: 'Then I stopped drawing screens…', shape: 'burst', ms: 2800 },
-  { text: '…and started building companies.', shape: 'galaxy', ms: 3400 },
-  { text: 'Media. Education. AI. A national design system.', shape: 'galaxy', ms: 3600 },
-  { text: 'Each one became a star in my galaxy.', shape: 'constellation', ms: 3600, nodes: true },
-  { text: 'Let me show you around.', shape: 'disc', ms: 2400 },
+const story: StoryStep[] = [
+  { text: 'Hi. I’m Janakan.', shape: 'point', cam: 'front', systems: 'hidden', ms: 3000 },
+  { text: 'I started as a designer in Colombo,', shape: 'swirl', cam: 'front', systems: 'hidden', ms: 3400 },
+  { text: 'drawing screens for other people’s companies.', shape: 'portrait', cam: 'front', systems: 'hidden', ms: 4400 },
+  { text: 'But my head was full of ideas…', shape: 'brain', cam: 'brain', systems: 'brain', ms: 4600 },
+  { text: '…so I started building companies.', shape: 'galaxy', cam: 'form', systems: 'galaxy', ms: 4200 },
+  { text: 'Media. Education. AI. A national design system.', shape: 'galaxy', cam: 'turn', systems: 'galaxy', labels: 'founders', ms: 3800 },
+  { text: 'Each one became a solar system in my galaxy.', shape: 'galaxy', cam: 'overview', systems: 'galaxy', labels: 'all', ms: 3600 },
+  { text: 'Let me show you around.', shape: 'galaxy', cam: 'overview', systems: 'galaxy', labels: 'all', ms: 2400 },
 ];
 const tour = ['janakan', 'we-are-designers', 'aama', 'ravana-industries', 'paperly-academy', 'learned', 'testimonials', 'now'];
 ---
 <Base bare description={site.positioning.summary}>
-  <div class="xp" data-xp data-nodes={JSON.stringify(nodes)} data-story={JSON.stringify(story)} data-tour={JSON.stringify(tour)} data-founders={JSON.stringify(founderIds)}>
+  <div class="xp" data-xp data-systems={JSON.stringify(systems)} data-story={JSON.stringify(story)} data-tour={JSON.stringify(tour)} data-founders={JSON.stringify(founderIds)}>
     <canvas class="xp__canvas" aria-hidden="true"></canvas>
 
     <!-- labels projected from 3D -->
-    <div class="xp__labels" aria-label="Stars in the galaxy">
-      {nodes.map((n) => (
-        <button type="button" class:list={['nlabel', `nlabel--${n.glyph}`]} data-node={n.id} aria-controls="panel">
-          {n.id === 'you' ? 'You' : n.label}
+    <div class="xp__labels" aria-label="Solar systems in the galaxy">
+      {systems.map((n) => (
+        <button type="button" class:list={['nlabel', `nlabel--${n.kind}`]} data-node={n.id} aria-controls="panel" style={`--c:${n.color}`} tabindex="-1">
+          <i aria-hidden="true"></i>{n.label}
         </button>
       ))}
     </div>
+    <div class="xp__plabels" aria-hidden="true"></div>
 
     <!-- top bar -->
     <header class="topbar" data-ui="explore">
@@ -74,7 +83,7 @@ const tour = ['janakan', 'we-are-designers', 'aama', 'ravana-industries', 'paper
       <p class="gate__who">{site.name}, founder &amp; COO</p>
       <h1 id="gate-title">Enter my galaxy.</h1>
       <p class="gate__sub">A short story, about half a minute. Then ask my AI anything about the companies I build.</p>
-      <button type="button" class="pill pill--big" data-enter>
+      <button type="button" class="pill pill--big liquid" data-enter>
         <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 8v4h3l4 3V5L6 8H3z" fill="currentColor"/><path d="M13 7.5a3.5 3.5 0 0 1 0 5" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>
         Step in, sound on
       </button>
@@ -95,16 +104,16 @@ const tour = ['janakan', 'we-are-designers', 'aama', 'ravana-industries', 'paper
       </div>
       <p class="dock__q" data-q>So, what are you building?</p>
       <div class="dock__actions">
-        <button type="button" class="pill" data-tour-btn>Show me around</button>
-        <button type="button" class="pill pill--ghost" data-chat-toggle hidden>Show the conversation</button>
+        <button type="button" class="pill liquid" data-tour-btn>Show me around</button>
+        <button type="button" class="pill pill--ghost liquid" data-chat-toggle hidden>Show the conversation</button>
       </div>
-      <form class="ask" data-ask>
+      <form class="ask liquid liquid--field" data-ask>
         <label class="sr-only" for="ask-input">Ask about Janakan</label>
         <input id="ask-input" name="q" autocomplete="off" placeholder="A startup, a design system, operations, AI…" maxlength="600" />
-        <button type="button" class="ask__mic" data-mic aria-label="Talk instead of typing" hidden>
+        <button type="button" class="ask__mic liquid" data-mic aria-label="Talk instead of typing" hidden>
           <svg viewBox="0 0 20 20" aria-hidden="true"><rect x="7" y="2.5" width="6" height="10" rx="3" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M4.5 9.5a5.5 5.5 0 0 0 11 0M10 15v2.5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>
         </button>
-        <button type="submit" class="ask__send" aria-label="Send">
+        <button type="submit" class="ask__send liquid liquid--tint" aria-label="Send">
           <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h11M11 6l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
         </button>
       </form>
@@ -116,10 +125,11 @@ const tour = ['janakan', 'we-are-designers', 'aama', 'ravana-industries', 'paper
       <button type="button" class="panel__back" data-back>← Pull back</button>
 
       <article data-for="janakan" hidden>
+        <Image src={portrait} alt="Janakan Mahendrarajah in a dark blazer" widths={[420, 840]} sizes="(max-width: 760px) 40vw, 14rem" class="panel__photo" loading="lazy" />
         <h2>{site.name}</h2>
         <p class="panel__lede">Founder and operator from Sri Lanka. Five years from design intern to running companies.</p>
         <p class="stat"><strong>6</strong><span>companies founded, co-founded or run</span></p>
-        <button type="button" class="pill pill--blue" data-ask-about="Janakan">Ask about Janakan</button>
+        <button type="button" class="pill pill--blue liquid liquid--tint" data-ask-about="Janakan">Ask about Janakan</button>
         <div class="panel__body">
           <p>{site.positioning.summary}</p>
           <ul class="facts">
@@ -136,12 +146,13 @@ const tour = ['janakan', 'we-are-designers', 'aama', 'ravana-industries', 'paper
         const m = d.metrics[0];
         return (
           <article data-for={id} hidden>
+            {id === 'we-are-designers' && <Image src={atWork} alt="Janakan presenting app wireframes to his team" widths={[560, 1120]} sizes="(max-width: 760px) 90vw, 30rem" class="panel__photo panel__photo--wide" loading="lazy" />}
             <p class="panel__kicker">{d.role} · {period(c)}</p>
             <h2>{d.name}</h2>
             <p class="panel__lede">{d.tagline}</p>
             {m ? <p class="stat"><strong>{m.value}</strong><span>{m.label}</span></p>
                : <p class="stat"><strong>{d.status === 'building' ? 'Building' : 'Active'}</strong><span>{d.industry}</span></p>}
-            <button type="button" class="pill pill--blue" data-ask-about={d.name}>Ask about {d.name.split(',')[0]}</button>
+            <button type="button" class="pill pill--blue liquid liquid--tint" data-ask-about={d.name}>Ask about {d.name.split(',')[0]}</button>
             <div class="panel__body">
               {d.planets.length > 0 && (
                 <ul class="planets">{d.planets.map((p) => <li><b>{p.area}</b><span>{p.summary}</span></li>)}</ul>
@@ -160,7 +171,7 @@ const tour = ['janakan', 'we-are-designers', 'aama', 'ravana-industries', 'paper
         <h2>Where I learned to build</h2>
         <p class="panel__lede">Five companies, five years. Fintech, B2B SaaS, government and e-commerce, from intern to product lead.</p>
         <p class="stat"><strong>10k</strong><span>users at launch for YZ Pay, at Cryptware</span></p>
-        <button type="button" class="pill pill--blue" data-ask-about="Janakan's career before founding">Ask about the journey</button>
+        <button type="button" class="pill pill--blue liquid liquid--tint" data-ask-about="Janakan's career before founding">Ask about the journey</button>
         <div class="panel__body">
           <ul class="planets">
             {career.map((c) => (
@@ -181,6 +192,7 @@ const tour = ['janakan', 'we-are-designers', 'aama', 'ravana-industries', 'paper
       </article>
 
       <article data-for="now" hidden>
+        <Image src={colombo} alt="Janakan outdoors in Colombo at blue hour" widths={[420, 840]} sizes="(max-width: 760px) 40vw, 14rem" class="panel__photo" loading="lazy" />
         <p class="panel__kicker">The nebula · Dec 2026</p>
         <h2>Now</h2>
         <p class="panel__lede">{site.now}</p>
@@ -213,7 +225,7 @@ const tour = ['janakan', 'we-are-designers', 'aama', 'ravana-industries', 'paper
         <h2>You are here.</h2>
         <p class="panel__lede">Every star in this galaxy started as a conversation. Tell me what you’re building.</p>
         <div class="panel__body">
-          <a class="pill pill--blue" href={site.booking.url} target="_blank" rel="noopener">{site.booking.label}</a>
+          <a class="pill pill--blue liquid liquid--tint" href={site.booking.url} target="_blank" rel="noopener">{site.booking.label}</a>
           <p class="muted" style="margin-top:1rem">Or email <a href={`mailto:${site.email}`}>{site.email}</a></p>
         </div>
       </article>
@@ -255,20 +267,28 @@ const tour = ['janakan', 'we-are-designers', 'aama', 'ravana-industries', 'paper
   [data-ui='explore'] { opacity: 0; pointer-events: none; transition: opacity 1s var(--ease); }
   .xp.is-explore [data-ui='explore'] { opacity: 1; pointer-events: auto; }
 
-  /* ---- node labels ---- */
-  .xp__labels { position: absolute; inset: 0; pointer-events: none; }
+  /* ---- system labels ---- */
+  .xp__labels, .xp__plabels { position: absolute; inset: 0; pointer-events: none; }
   .nlabel {
     position: absolute; left: 0; top: 0; opacity: 0;
-    margin: 0 0 0 18px; translate: 0 -50%;
-    font: 500 0.85rem/1 var(--font-display); font-variation-settings: 'opsz' 32; color: rgb(230 233 245 / 0.8); letter-spacing: 0.01em;
-    background: transparent; border: 0; padding: 0.35rem 0.5rem; border-radius: 6px; cursor: pointer;
-    white-space: nowrap; transition: color 0.3s, background 0.3s;
+    display: inline-flex; align-items: center; gap: 0.45rem; translate: 0 -50%;
+    font: 500 0.84rem/1 var(--font-display); font-variation-settings: 'opsz' 32; letter-spacing: 0.005em; color: rgb(236 238 248 / 0.88);
+    background: transparent; border: 0; padding: 0.36rem 0.6rem; border-radius: 999px; cursor: pointer;
+    white-space: nowrap; text-shadow: 0 1px 10px #000, 0 0 3px #000; transition: opacity 0.6s var(--ease), color 0.3s, background 0.3s;
   }
-  .nlabel::before { content: ''; position: absolute; left: -26px; top: 50%; width: 30px; height: 30px; translate: 0 -50%; }
-  .nlabel:hover, .nlabel:focus-visible { color: #fff; background: rgb(255 255 255 / 0.06); }
-  .nlabel.is-focus { color: var(--accent-2); background: rgb(123 140 255 / 0.14); margin-left: clamp(70px, 9vw, 140px); }
-  .nlabel--core { font-size: 1.05rem; color: #fff; font-weight: 600; }
-  .nlabel--you { color: var(--accent-2); background: rgb(123 140 255 / 0.16); font-size: 0.78rem; }
+  .nlabel i { width: 6px; height: 6px; border-radius: 50%; background: var(--c); box-shadow: 0 0 8px var(--c); flex: none; }
+  .nlabel:hover, .nlabel:global(.is-hover), .nlabel:focus-visible { color: #fff; background: rgb(255 255 255 / 0.09); }
+  .nlabel:global(.is-flip) { flex-direction: row-reverse; }
+  .nlabel--core { font-size: 1rem; font-weight: 600; color: #fff; }
+  .nlabel--core i { display: none; }
+  .nlabel--ship { color: var(--accent-2); }
+  .nlabel--ship i { border-radius: 1px; rotate: 45deg; }
+  .xp__plabels :global(.plabel) {
+    position: absolute; left: 0; top: 0; translate: 0 -50%; opacity: 0; transition: opacity 0.6s var(--ease);
+    font: 500 0.74rem/1 var(--font-body); letter-spacing: 0.01em; color: rgb(236 238 248 / 0.9); white-space: nowrap;
+    text-shadow: 0 1px 8px #000, 0 0 2px #000;
+  }
+  .xp__plabels :global(.plabel small) { display: block; margin-top: 0.3rem; font-size: 0.66rem; color: rgb(236 238 248 / 0.62); }
 
   /* ---- top bar ---- */
   .topbar { position: absolute; inset: 0 0 auto; display: flex; align-items: center; gap: 1.6rem; padding: 1.5rem 2rem; z-index: 4; }
@@ -299,14 +319,11 @@ const tour = ['janakan', 'we-are-designers', 'aama', 'ravana-industries', 'paper
   .gate__note { margin: 1.2rem 0 0; max-width: 19rem; font-size: 0.75rem; line-height: 1.45; color: rgb(230 233 245 / 0.5); }
   .gate__note a { color: rgb(230 233 245 / 0.8); }
 
-  /* ---- pills ---- */
-  .pill { display: inline-flex; align-items: center; gap: 0.6rem; padding: 0.7rem 1.15rem; border-radius: 999px; border: 1px solid rgb(255 255 255 / 0.18); background: rgb(255 255 255 / 0.04); color: #fff; font: 500 0.9rem var(--font-body); cursor: pointer; text-decoration: none; backdrop-filter: blur(10px); transition: background 0.3s, border-color 0.3s; }
-  .pill:hover { background: rgb(255 255 255 / 0.09); border-color: rgb(255 255 255 / 0.3); }
+  /* ---- pills (drawn as liquid glass) ---- */
+  .pill { display: inline-flex; align-items: center; gap: 0.6rem; padding: 0.74rem 1.25rem; border-radius: 999px; color: #fff; font: 500 0.9rem var(--font-body); cursor: pointer; text-decoration: none; }
   .pill svg { width: 18px; }
-  .pill--big { padding: 1rem 1.8rem; font-size: 1.02rem; font-weight: 600; background: rgb(20 21 28 / 0.8); }
-  .pill--blue { background: var(--accent); border-color: var(--accent); color: #070814; font-weight: 600; }
-  .pill--blue:hover { background: var(--accent-2); border-color: var(--accent-2); }
-  .pill--ghost { background: transparent; }
+  .pill--big { padding: 1.05rem 1.9rem; font-size: 1.02rem; font-weight: 600; }
+  .pill--blue { font-weight: 600; color: #060714; }
   .pill[hidden], .ask button[hidden] { display: none; }
 
   /* ---- story ---- */
@@ -323,15 +340,13 @@ const tour = ['janakan', 'we-are-designers', 'aama', 'ravana-industries', 'paper
   .xp.has-chat::after { opacity: 1; }
   .dock__q { margin: 0; font: 300 clamp(1.5rem, 1.1rem + 1.4vw, 2.2rem)/1.2 var(--font-display); font-variation-settings: 'opsz' 32; letter-spacing: -0.025em; text-align: center; text-shadow: 0 2px 20px #000; }
   .dock__actions { display: flex; gap: 0.6rem; }
-  .ask { width: 100%; display: flex; align-items: center; gap: 0.4rem; padding: 0.4rem 0.4rem 0.4rem 1.3rem; border-radius: 999px; border: 1px solid rgb(255 255 255 / 0.16); background: rgb(12 13 18 / 0.75); backdrop-filter: blur(14px); transition: border-color 0.3s; }
-  .ask:focus-within { border-color: rgb(123 140 255 / 0.7); }
+  .ask { width: 100%; display: flex; align-items: center; gap: 0.4rem; padding: 0.4rem 0.4rem 0.4rem 1.3rem; border-radius: 999px; }
   .ask input { flex: 1; min-width: 0; background: none; border: 0; outline: 0; color: #fff; font: 400 1rem var(--font-body); padding: 0.75rem 0; }
   .ask input::placeholder { color: rgb(230 233 245 / 0.45); }
-  .ask button { flex: none; width: 46px; height: 46px; border-radius: 50%; display: grid; place-items: center; border: 1px solid rgb(255 255 255 / 0.2); background: rgb(255 255 255 / 0.03); color: #fff; cursor: pointer; transition: background 0.3s, box-shadow 0.3s; }
+  .ask button { flex: none; width: 46px; height: 46px; border-radius: 50%; display: grid; place-items: center; cursor: pointer; }
   .ask button svg { width: 19px; }
-  .ask button:hover { background: rgb(255 255 255 / 0.1); }
-  .ask__send { background: var(--accent) !important; border-color: var(--accent) !important; color: #070814 !important; }
-  .ask__mic.is-on { box-shadow: 0 0 0 4px rgb(123 140 255 / 0.35); border-color: var(--accent); }
+  .ask__send { color: #060714; }
+  .ask__mic:global(.is-on) { --tint: 123 140 255; --tint-a: 0.4; }
   .dock__hint { margin: -0.2rem 0 0; font-size: 0.75rem; color: rgb(230 233 245 / 0.45); }
 
   .chat { width: 100%; max-height: 38vh; overflow: auto; padding: 0.2rem; mask-image: linear-gradient(to bottom, transparent, #000 2.5rem); }
@@ -347,6 +362,8 @@ const tour = ['janakan', 'we-are-designers', 'aama', 'ravana-industries', 'paper
   .panel[hidden] { display: block; opacity: 0; translate: 2rem 0; pointer-events: none; }
   .panel__back { position: fixed; left: 2rem; top: 5.2rem; background: none; border: 0; color: rgb(230 233 245 / 0.7); font-size: 0.88rem; cursor: pointer; padding: 0.3rem; }
   .panel__back:hover { color: #fff; }
+  .panel__photo { display: block; width: min(13rem, 42vw); height: auto; aspect-ratio: 4 / 5; object-fit: cover; border-radius: 22px; margin: 0 0 1.6rem; box-shadow: 0 0 0 1px rgb(255 255 255 / 0.12), 0 24px 60px -24px rgb(0 0 0 / 0.9); }
+  .panel__photo--wide { width: 100%; aspect-ratio: 3 / 2; }
   .panel h2 { font: 600 clamp(2.2rem, 1.6rem + 2vw, 3.4rem)/1.02 var(--font-display); font-variation-settings: 'opsz' 32; letter-spacing: -0.035em; color: #fff; margin: 0 0 1rem; }
   .panel__kicker { font: 400 0.75rem var(--font-mono); font-variant-numeric: tabular-nums; letter-spacing: 0.08em; text-transform: uppercase; color: rgb(230 233 245 / 0.55); margin: 0 0 0.9rem; }
   .panel__lede { font-size: 1.12rem; line-height: 1.55; color: rgb(230 233 245 / 0.78); margin: 0 0 1.8rem; }

@@ -1,6 +1,5 @@
-import { GalaxyScene, webglAvailable, type NodeDef, type ShapeName } from './scene';
+import { GalaxyScene, webglAvailable, type SystemDef, type StoryStep } from './scene';
 
-type StoryStep = { text: string; shape: ShapeName; ms: number; nodes?: boolean };
 type Msg = { role: 'user' | 'assistant'; content: string };
 
 const SEEN_KEY = 'jx:seen-story';
@@ -73,12 +72,12 @@ export function initExperience() {
   const $ = <T extends HTMLElement = HTMLElement>(sel: string) => root.querySelector<T>(sel)!;
   const $$ = <T extends HTMLElement = HTMLElement>(sel: string) => [...root.querySelectorAll<T>(sel)];
 
-  const defs: NodeDef[] = JSON.parse(root.dataset.nodes!);
+  const defs: SystemDef[] = JSON.parse(root.dataset.systems!);
   const story: StoryStep[] = JSON.parse(root.dataset.story!);
   const tourIds: string[] = JSON.parse(root.dataset.tour!);
   const founders: string[] = JSON.parse(root.dataset.founders!);
 
-  const scene = new GalaxyScene($<HTMLCanvasElement>('.xp__canvas'), $('.xp__labels'), defs);
+  const scene = new GalaxyScene($<HTMLCanvasElement>('.xp__canvas'), $('.xp__labels'), $('.xp__plabels'), defs);
   const audio = new Ambience();
 
   const gate = $('[data-gate]');
@@ -100,8 +99,9 @@ export function initExperience() {
   let storyTimer = 0;
   let storyRunning = false;
 
-  scene.gateView();
-  scene.morphTo('cloud', 0.01);
+  scene.gate();
+  // build the face and the brain while the visitor reads the gate
+  setTimeout(() => void scene.prepare(), 300);
   if (localStorage.getItem(SEEN_KEY)) $('[data-enter]').lastChild!.textContent = ' Watch the story again';
 
   function setSound(on: boolean) {
@@ -114,10 +114,6 @@ export function initExperience() {
     gate.classList.add('is-gone');
     storyLayer.hidden = false;
     root.classList.remove('is-explore');
-    scene.focus(null);
-    scene.setNodesVisible(false);
-    scene.setCloudOpacity(0.95);
-    scene.storyView();
     let i = 0;
     const step = () => {
       if (!storyRunning) return;
@@ -125,8 +121,7 @@ export function initExperience() {
       const s = story[i++];
       caption.classList.remove('is-in');
       setTimeout(() => { caption.textContent = s.text; caption.classList.add('is-in'); }, 350);
-      scene.morphTo(s.shape, 1.8);
-      if (s.nodes) { scene.setNodesVisible(true); scene.overview(3); }
+      scene.applyStep(s);
       storyTimer = window.setTimeout(step, s.ms);
     };
     step();
@@ -139,10 +134,7 @@ export function initExperience() {
     gate.classList.add('is-gone');
     storyLayer.hidden = true;
     caption.classList.remove('is-in');
-    scene.morphTo('disc', 2.2);
-    scene.setCloudOpacity(0.5);
-    scene.setNodesVisible(true);
-    scene.overview(2.4);
+    scene.explore();
     root.classList.add('is-explore');
     const hash = location.hash.slice(1);
     if (hash && defs.some((d) => d.id === hash && !d.hidden)) setTimeout(() => open(hash), 900);
@@ -209,6 +201,13 @@ export function initExperience() {
   }
 
   $$('[data-node]').forEach((el) => el.addEventListener('click', () => { stopTour(); open(el.dataset.node!); }));
+  scene.onPick = (id) => { stopTour(); if (id === current) return; open(id); };
+
+  // ?debug: let automated checks drive the story without waiting on a slow GPU
+  if (new URLSearchParams(location.search).has('debug')) {
+    scene.maxDt = 1;
+    Object.assign(window, { __xp: { scene, story, open, close, enterExplore, playStory } });
+  }
   $('[data-back]').addEventListener('click', () => { stopTour(); close(); });
   addEventListener('keydown', (e) => { if (e.key === 'Escape') { stopTour(); close(); } });
 

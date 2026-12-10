@@ -9,7 +9,7 @@ status: "building"
 industry: "EdTech · AI"
 location: "Sri Lanka → South Asia"
 website: null
-starColor: "#A78BFA"
+starColor: "#FFD23F"
 magnitude: 3
 skills: ["0→1", "AI products", "product strategy"]
 planets:
@@ -23,7 +23,7 @@ milestones:
   - { date: null, text: "South Asia expansion (planned)" }
 featured: true
 todo:
-  - "Your exact role, and whether Paperly sits under AAMA"
+  - "Your exact title at Paperly.Academy"
   - "Website URL and launch date"
 ---
 

@@ -10,7 +10,7 @@ status: "active"
 industry: "Media, politics & digital services"
 location: "Sri Lanka"
 website: "https://www.aama.lk"
-starColor: "#FF5C8A"
+starColor: "#2EE08A"
 magnitude: 4
 skills: ["0→1", "operations", "AI automation", "media", "Zoho"]
 planets:

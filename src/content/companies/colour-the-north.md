@@ -8,7 +8,7 @@ end: "2019-12"
 status: "past"
 industry: "Community"
 location: "Jaffna, Sri Lanka"
-starColor: "#FF8A3D"
+starColor: "#FF9F43"
 magnitude: 2
 skills: ["leadership", "fundraising", "community"]
 planets:

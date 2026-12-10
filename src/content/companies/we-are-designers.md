@@ -11,7 +11,7 @@ status: "active"
 industry: "Design & digital product services"
 location: "Colombo, Sri Lanka"
 website: "https://wearedesigners.net"
-starColor: "#FFC870"
+starColor: "#FF2D1A"
 magnitude: 5
 skills: ["operations", "government", "partnerships", "design systems", "sales"]
 planets:

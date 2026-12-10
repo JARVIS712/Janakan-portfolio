@@ -9,7 +9,7 @@ status: "active"
 industry: "Education, migration & consumer apps"
 location: "Sri Lanka"
 website: "https://ravanaindustries.com"
-starColor: "#7B5CFF"
+starColor: "#A35CFF"
 magnitude: 4
 skills: ["0→1", "operations", "product strategy", "brand", "multilingual products"]
 products:
