@@ -10,16 +10,17 @@
     "check": "astro check"
   },
   "dependencies": {
-    "@anthropic-ai/sdk": "^1.19.0",
     "@astrojs/sitemap": "^3.7.7",
     "@fontsource-variable/inter": "^5.3.1",
     "@fontsource-variable/space-grotesk": "^5.3.1",
     "@fontsource/jetbrains-mono": "^5.3.1",
     "astro": "^7.5.0",
+    "openai": "^7.72.0",
     "three": "^0.187.0"
   },
   "devDependencies": {
     "@cloudflare/workers-types": "^5.20261209.1",
-    "@types/three": "^0.187.0"
+    "@types/three": "^0.187.0",
+    "wrangler": "^4.173.0"
   }
 }

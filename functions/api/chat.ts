@@ -1,14 +1,20 @@
 /**
  * Cloudflare Pages Function: POST /api/chat
- * Streams a Claude answer about Janakan, grounded only in /knowledge.json.
+ * Streams an answer about Janakan, grounded only in /knowledge.json.
+ * Calls models through Roar AI's OpenAI-compatible gateway.
  *
- * Needs the secret ANTHROPIC_API_KEY (Cloudflare Pages > Settings > Variables and Secrets).
+ * Secrets (Cloudflare Pages > Settings > Variables and Secrets):
+ *   ROAR_API_KEY   required
+ *   ROAR_BASE_URL  optional, defaults to Roar's public endpoint
+ *   CHAT_MODEL     optional, defaults to claude-haiku-5-5
  * Nothing is stored: the conversation lives only in the visitor's browser tab.
  */
-import Anthropic from '@anthropic-ai/sdk';
+import OpenAI from 'openai';
 
 interface Env {
-  ANTHROPIC_API_KEY: string;
+  ROAR_API_KEY: string;
+  ROAR_BASE_URL?: string;
+  CHAT_MODEL?: string;
   ASSETS: { fetch: (req: Request | string) => Promise<Response> };
 }
 
@@ -40,7 +46,7 @@ ${facts}
 }
 
 export const onRequestPost = async ({ request, env }: { request: Request; env: Env }) => {
-  if (!env.ANTHROPIC_API_KEY) {
+  if (!env.ROAR_API_KEY) {
     return new Response('The AI guide is not configured yet.', { status: 503 });
   }
 
@@ -54,44 +60,38 @@ export const onRequestPost = async ({ request, env }: { request: Request; env: E
   } catch {
     return new Response('Bad request', { status: 400 });
   }
-  if (!messages.length || messages[0].role !== 'user') {
-    // the API needs the first message to come from the user
-    while (messages.length && messages[0].role !== 'user') messages.shift();
-    if (!messages.length) return new Response('Bad request', { status: 400 });
-  }
+  while (messages.length && messages[0].role !== 'user') messages.shift();
+  if (!messages.length) return new Response('Bad request', { status: 400 });
 
-  const client = new Anthropic({ apiKey: env.ANTHROPIC_API_KEY });
-  const facts = await knowledge(env, request.url);
-
-  const stream = client.beta.messages.stream({
-    model: 'claude-opus-5-5',
-    max_tokens: 4096,
-    output_config: { effort: 'low' },
-    betas: ['server-side-fallback-2026-07-01'],
-    fallbacks: 'default',
-    system: [{ type: 'text', text: systemPrompt(facts), cache_control: { type: 'ephemeral' } }],
-    messages,
+  const client = new OpenAI({
+    apiKey: env.ROAR_API_KEY,
+    baseURL: env.ROAR_BASE_URL || 'https://api.roar-ai.com/v1',
   });
+  const facts = await knowledge(env, request.url);
 
   const encoder = new TextEncoder();
   const body = new ReadableStream<Uint8Array>({
     async start(controller) {
       try {
-        for await (const event of stream) {
-          if (event.type === 'content_block_delta' && event.delta.type === 'text_delta') {
-            controller.enqueue(encoder.encode(event.delta.text));
-          }
-        }
-        const final = await stream.finalMessage();
-        if (final.stop_reason === 'refusal') {
-          controller.enqueue(encoder.encode("I can't help with that one. Ask me about Janakan's companies or how to work with him."));
+        const stream = await client.chat.completions.create({
+          model: env.CHAT_MODEL || 'claude-haiku-5-5',
+          max_tokens: 800,
+          stream: true,
+          messages: [{ role: 'system', content: systemPrompt(facts) }, ...messages],
+        });
+        for await (const chunk of stream) {
+          const text = chunk.choices[0]?.delta?.content;
+          if (text) controller.enqueue(encoder.encode(text));
         }
       } catch (err) {
-        if (err instanceof Anthropic.RateLimitError) {
-          controller.enqueue(encoder.encode('\n\nLots of visitors right now. Please try again in a minute.'));
-        } else {
-          controller.enqueue(encoder.encode('\n\nSomething went wrong on my side. You can always email hello@janakan.xyz.'));
-        }
+        const status = (err as { status?: number }).status;
+        controller.enqueue(
+          encoder.encode(
+            status === 429
+              ? '\n\nLots of visitors right now. Please try again in a minute.'
+              : '\n\nSomething went wrong on my side. You can always email hello@janakan.xyz.',
+          ),
+        );
       } finally {
         controller.close();
       }
