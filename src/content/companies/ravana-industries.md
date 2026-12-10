@@ -27,15 +27,15 @@ metrics:
   - { label: "Placements and visas through German.lk since 2023", value: "300+" }
 milestones:
   - { date: "2023", text: "German.lk starts serving applicants" }
-  - { date: null, text: "Canadian.lk launched" }
+  - { date: "2025", text: "Canadian.lk launched" }
   - { date: null, text: "vettri.life waitlist live" }
 featured: true
 todo:
-  - "Ravana's start year, your start date as COO, and Canadian.lk's launch date"
+  - "Ravana's start year, and your start date as COO"
   - "Any numbers for Canadian.lk or the Vettri waitlist"
 ---
 
-As COO of Ravana Industries, I came up with German.lk and Canadian.lk. Both help Sri Lankans find a path to study and work abroad, and Ravana holds the IP for both. German.lk has supported more than 300 placements and visas to Germany since 2023. Canadian.lk does the same for Canada, with university admissions, student loans of up to CAD 65,000 and visa support through regulated partners.
+As COO of Ravana Industries, I came up with German.lk and Canadian.lk. Both help Sri Lankans find a path to study and work abroad, and Ravana holds the IP for both. German.lk has supported more than 300 placements and visas to Germany since 2023. Canadian.lk, launched in 2025, does the same for Canada, with university admissions, student loans of up to CAD 65,000 and visa support through regulated partners.
 
 I also designed Vettri, a Tamil panchangam app, from scratch.
 

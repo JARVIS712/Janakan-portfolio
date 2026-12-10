@@ -5,7 +5,7 @@ kind: "venture"
 tagline: "A Sri Lankan group of five companies in media, education, technology and public life"
 role: "Co-founder"
 cofounders: ["Janakan Sivagnanam"]
-start: null
+start: "2026"
 end: null
 status: "active"
 industry: "Media, education, technology & politics"
@@ -28,11 +28,10 @@ planets:
 metrics:
   - { label: "Companies in the group", value: "5" }
 milestones:
-  - { date: null, text: "Co-founded AAMA with Janakan Sivagnanam" }
+  - { date: "2026", text: "Co-founded AAMA with Janakan Sivagnanam" }
   - { date: null, text: "Launched AADS, Aadhi Digital Services" }
 featured: true
 todo:
-  - "Founding year"
   - "Any numbers: clients, readers, team size, Zoho implementations"
 ---
 

@@ -5,7 +5,7 @@ kind: "leadership"
 core: true
 tagline: "Design and digital agency in Colombo, running since 2005"
 role: "Chief Operating Officer · Project Head, SuperApp Government Design System"
-start: "2026-07"
+start: "2026-01"
 end: null
 status: "active"
 industry: "Design & digital product services"
@@ -31,12 +31,11 @@ metrics:
   - { label: "Large corporate clients in negotiation", value: "5" }
   - { label: "Partner programs: OpenAI, Microsoft, Zoho", value: "3" }
 milestones:
-  - { date: "2026-07", text: "Became Chief Operating Officer" }
+  - { date: "2026-01", text: "Became Chief Operating Officer" }
   - { date: null, text: "Won the national SuperApp & Government Design System tender" }
   - { date: null, text: "Joined the OpenAI, Microsoft and Zoho partner programs" }
 featured: true
 todo:
-  - "Start date: the CV says Jul 2026, but you've completed one year as COO. Which is right?"
   - "Dates for the tender win and the partner programs"
   - "What WAD looked like when you took over (team size, how work came in)"
 ---
