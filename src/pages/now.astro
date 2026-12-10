@@ -3,7 +3,7 @@ import Base from '../layouts/Base.astro';
 import CTA from '../components/CTA.astro';
 import site from '../data/site.json';
 import { Image } from 'astro:assets';
-import colombo from '../assets/photos/colombo.jpg';
+import greenSuit from '../assets/photos/green-suit.jpg';
 ---
 <Base title="Now" description="What Janakan Mahendrarajah is building right now.">
   <section class="section">
@@ -14,7 +14,7 @@ import colombo from '../assets/photos/colombo.jpg';
           <h1>Now.</h1>
           <p class="lead">{site.now}</p>
         </div>
-        <Image src={colombo} alt="Janakan outdoors in Colombo at blue hour" widths={[420, 840]} sizes="(max-width: 760px) 70vw, 18rem" class="now-photo" loading="eager" />
+        <Image src={greenSuit} alt="Janakan in a green suit and sunglasses" widths={[420, 768]} sizes="(max-width: 760px) 70vw, 18rem" class="now-photo" loading="eager" />
       </div>
       <ol class="now">
         {site.nowItems.map((n, i) => (

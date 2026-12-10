@@ -17,7 +17,7 @@ class Ambience {
   private voiceBytes?: Promise<ArrayBuffer | null>;
   private voiceDecoded?: Promise<void>;
   private voice: AudioBuffer | null = null;
-  private line?: AudioBufferSourceNode;
+  private line?: { source: AudioBufferSourceNode; gain: GainNode };
   on = false;
 
   start() {
@@ -104,11 +104,20 @@ class Ambience {
     if (!this.on || !this.ctx || !this.voice) return 0;
     this.hush();
     const length = Math.max(0, Math.min(to, this.voice.duration) - from);
-    const line = this.ctx.createBufferSource();
-    line.buffer = this.voice;
-    line.connect(this.ctx.destination);
-    line.start(this.ctx.currentTime + delay, from, length);
-    line.onended = () => { if (this.line === line) this.line = undefined; };
+    if (!length) return 0;
+    const source = this.ctx.createBufferSource();
+    source.buffer = this.voice;
+    // short fades at both ends, so a line cut from the middle of a phrase doesn't click
+    const gain = this.ctx.createGain();
+    const at = this.ctx.currentTime + delay;
+    gain.gain.setValueAtTime(0, at);
+    gain.gain.linearRampToValueAtTime(1, at + 0.02);
+    gain.gain.setValueAtTime(1, Math.max(at + 0.02, at + length - 0.04));
+    gain.gain.linearRampToValueAtTime(0, at + length);
+    source.connect(gain).connect(this.ctx.destination);
+    source.start(at, from, length);
+    const line = { source, gain };
+    source.onended = () => { if (this.line === line) this.line = undefined; };
     this.line = line;
     // the pad steps back while the voice speaks
     this.padTo(PAD_UNDER_VOICE, 0.25);
@@ -118,9 +127,14 @@ class Ambience {
 
   /** Stops the line being said, if any. */
   hush() {
-    if (!this.line) return;
-    this.line.onended = null;
-    try { this.line.stop(); } catch { /* not started yet */ }
+    if (!this.line || !this.ctx) return;
+    const { source, gain } = this.line;
+    const now = this.ctx.currentTime;
+    source.onended = null;
+    gain.gain.cancelScheduledValues(now);
+    gain.gain.setValueAtTime(gain.gain.value, now);
+    gain.gain.linearRampToValueAtTime(0, now + 0.04);
+    try { source.stop(now + 0.05); } catch { /* not started yet */ }
     this.line = undefined;
     if (this.on) this.padTo(PAD, 0.6);
   }

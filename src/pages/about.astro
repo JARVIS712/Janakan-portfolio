@@ -6,13 +6,12 @@ import CTA from '../components/CTA.astro';
 import SocialLinks from '../components/SocialLinks.astro';
 import site from '../data/site.json';
 import { Image } from 'astro:assets';
-import portrait from '../assets/photos/portrait.jpg';
-import atWork from '../assets/photos/at-work.jpg';
+import portrait from '../assets/photos/portrait-bw.jpg';
 ---
 <Base title="About" description="Janakan Mahendrarajah: founder, operator and product designer from Sri Lanka.">
   <section class="section">
     <div class="wrap about">
-      <Image src={portrait} alt="Janakan Mahendrarajah in a dark blazer" widths={[420, 840]} sizes="(max-width: 900px) 360px, 30vw" class="about__portrait" loading="eager" fetchpriority="high" />
+      <Image src={portrait} alt="Black and white portrait of Janakan Mahendrarajah" widths={[420, 840]} sizes="(max-width: 900px) 360px, 30vw" class="about__portrait" loading="eager" fetchpriority="high" />
       <div>
         <span class="label">About</span>
         <h1>Janakan Mahendrarajah</h1>
@@ -23,10 +22,6 @@ import atWork from '../assets/photos/at-work.jpg';
           <p>I design for Sinhala, Tamil and English users, and I care about building companies in Sri Lanka that can compete anywhere.</p>
         </div>
         <SocialLinks class="about__social" />
-        <figure class="about__work">
-          <Image src={atWork} alt="Janakan presenting app wireframes to his team" widths={[560, 1120]} sizes="(max-width: 900px) 92vw, 46vw" loading="lazy" />
-          <figcaption class="label">Leading a product session at We Are Designers</figcaption>
-        </figure>
       </div>
     </div>
   </section>
@@ -77,9 +72,6 @@ import atWork from '../assets/photos/at-work.jpg';
   .about { display: grid; grid-template-columns: 1fr 1.4fr; gap: clamp(2rem, 6vw, 5rem); align-items: start; }
   .about__portrait { display: block; width: 100%; height: auto; aspect-ratio: 4 / 5; object-fit: cover; border-radius: var(--radius-lg); border: 1px solid var(--line); box-shadow: 0 30px 80px -30px rgb(255 190 120 / 0.25); }
   .about :global(.about__social) { margin-top: 1.6rem; }
-  .about__work { margin: 2.5rem 0 0; }
-  .about__work img { display: block; width: 100%; height: auto; aspect-ratio: 3 / 2; object-fit: cover; border-radius: var(--radius-lg); border: 1px solid var(--line); }
-  .about__work figcaption { display: block; margin-top: 0.8rem; }
   .about h1 { margin-top: 0.6rem; font-size: var(--step-3); }
   .prose { margin-top: 2rem; }
   .prose a { color: var(--ink); text-decoration-color: var(--core); text-underline-offset: 3px; }

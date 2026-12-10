@@ -3,7 +3,7 @@ name: "We Are Designers"
 legalName: "WAD International (Pvt) Ltd"
 kind: "leadership"
 core: true
-tagline: "Design and product studio for government and enterprise"
+tagline: "Design and digital agency in Colombo, running since 2005"
 role: "Chief Operating Officer · Project Head, SuperApp Government Design System"
 start: "2026-07"
 end: null
@@ -41,6 +41,6 @@ todo:
   - "What WAD looked like when you took over (team size, how work came in)"
 ---
 
-I run operations at We Are Designers. In my first year as COO I restructured the company, rebuilt how it delivers and sells, and set a growth plan to 2030.
+We Are Designers is a design and digital agency in Colombo with a team of more than 40 people. It has been running since 2005, and I run its operations. In my first year as COO, I restructured the company, rebuilt how it delivers and sells, and set a growth plan to 2030.
 
 The clearest result is the national SuperApp and Government Design System. WAD won it through a competitive tender, and I lead it as project head. It is a trilingual design system for English, Sinhala and Tamil, built to accessibility standards, for Sri Lanka's citizens.
