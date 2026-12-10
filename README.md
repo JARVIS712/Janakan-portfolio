@@ -1,7 +1,7 @@
 # janakan.xyz
 
 My personal site: a 3D galaxy of the companies I build, with an AI guide.
-Built with Astro + three.js, hosted on Cloudflare Pages, no cookies.
+Built with Astro + three.js, hosted as a Cloudflare Worker, no cookies.
 
 ## Edit content
 Everything lives in Git:
@@ -22,17 +22,25 @@ npm install
 npm run dev
 ```
 The AI chat needs Cloudflare Functions, so in `npm run dev` it shows its offline message.
-To test it locally: `npm run build && npx wrangler pages dev` with `ANTHROPIC_API_KEY` in a `.dev.vars` file (git-ignored).
+To test it locally: `npm run build:worker && npx wrangler dev` with `ROAR_API_KEY` in a `.dev.vars` file (git-ignored).
 
-## Deploy (Cloudflare Pages)
-1. Cloudflare dashboard → Workers & Pages → Create → Pages → connect this GitHub repo.
-2. Build command `npm run build`, output directory `dist`.
-3. Settings → Variables and Secrets → add secret `ANTHROPIC_API_KEY`.
-4. Custom domains → add `janakan.xyz`.
-5. Optional: Security → WAF → a rate-limiting rule on `/api/chat`.
+## Deploy (Cloudflare Worker)
+The whole site is packed into one Worker (`scripts/build-worker.mjs` → `worker/index.ts`), which also serves `/api/chat`.
+
+```bash
+npm run deploy
+```
+Needs `CLOUDFLARE_API_TOKEN` (Workers Scripts edit) and `CLOUDFLARE_ACCOUNT_ID` in the environment.
+
+Secrets, set once with `npx wrangler secret put <NAME>`:
+- `ROAR_API_KEY`: Roar AI key for the chat (capped at $10/month in the Roar console).
+- `ROAR_BASE_URL`: optional, defaults to `https://api.roar-ai.com/v1`.
+- `CHAT_MODEL`: optional, defaults to `claude-haiku-5-5`. Any chat model from Roar's model list works.
+
+Custom domain: Workers & Pages → janakan-xyz → Settings → Domains & Routes → add `janakan.xyz` and `www.janakan.xyz`.
 
 ## How the home page works
 - `src/components/experience/scene.ts`: the three.js galaxy (particle cloud, star nodes, camera moves).
 - `src/components/experience/app.ts`: the gate, the story, the tour, progress, sound and chat.
-- `functions/api/chat.ts`: streams answers from Claude, grounded only in `/knowledge.json` (built from the content files).
+- `functions/api/chat.ts`: streams answers via Roar AI, grounded only in `/knowledge.json` (built from the content files).
 - Without WebGL or JavaScript, visitors get a plain list of everything instead.

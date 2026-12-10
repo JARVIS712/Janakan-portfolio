@@ -7,7 +7,9 @@
     "dev": "astro dev",
     "build": "astro build",
     "preview": "astro preview",
-    "check": "astro check"
+    "check": "astro check",
+    "build:worker": "astro build && node scripts/build-worker.mjs",
+    "deploy": "npm run build:worker && wrangler deploy"
   },
   "dependencies": {
     "@astrojs/sitemap": "^3.7.7",
