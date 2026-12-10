@@ -260,7 +260,7 @@ const tour = ['janakan', 'we-are-designers', 'aama', 'ravana-industries', 'paper
   .nlabel {
     position: absolute; left: 0; top: 0; opacity: 0;
     margin: 0 0 0 18px; translate: 0 -50%;
-    font: 500 0.85rem/1 var(--font-display); color: rgb(230 233 245 / 0.8); letter-spacing: 0.01em;
+    font: 500 0.85rem/1 var(--font-display); font-variation-settings: 'opsz' 32; color: rgb(230 233 245 / 0.8); letter-spacing: 0.01em;
     background: transparent; border: 0; padding: 0.35rem 0.5rem; border-radius: 6px; cursor: pointer;
     white-space: nowrap; transition: color 0.3s, background 0.3s;
   }
@@ -272,7 +272,7 @@ const tour = ['janakan', 'we-are-designers', 'aama', 'ravana-industries', 'paper
 
   /* ---- top bar ---- */
   .topbar { position: absolute; inset: 0 0 auto; display: flex; align-items: center; gap: 1.6rem; padding: 1.5rem 2rem; z-index: 4; }
-  .wordmark { font: italic 600 1.55rem/1 var(--font-display); letter-spacing: -0.03em; color: #fff; text-decoration: none; }
+  .wordmark { font: italic 600 1.55rem/1 var(--font-display); font-variation-settings: 'opsz' 32; letter-spacing: -0.03em; color: #fff; text-decoration: none; }
   .wordmark span { color: var(--accent); }
   .toplink { font: 400 0.88rem var(--font-body); color: rgb(230 233 245 / 0.65); text-decoration: none; background: none; border: 0; cursor: pointer; padding: 0.3rem; }
   .toplink:hover { color: #fff; }
@@ -292,7 +292,7 @@ const tour = ['janakan', 'we-are-designers', 'aama', 'ravana-industries', 'paper
   .gate { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; padding: 0 1.5rem 7vh; text-align: center; z-index: 4; transition: opacity 1.2s var(--ease); background: radial-gradient(ellipse at 50% 100%, rgb(0 0 0 / 0.75), transparent 60%); }
   .gate.is-gone { opacity: 0; pointer-events: none; }
   .gate__who { font: 500 0.9rem var(--font-body); color: rgb(230 233 245 / 0.75); margin: 0 0 1rem; }
-  .gate h1 { font: 300 clamp(2.6rem, 1.8rem + 3vw, 4.4rem)/1.05 var(--font-body); letter-spacing: -0.035em; color: #fff; margin: 0 0 1.1rem; }
+  .gate h1 { font: 300 clamp(2.6rem, 1.8rem + 3vw, 4.4rem)/1.05 var(--font-display); font-variation-settings: 'opsz' 32; letter-spacing: -0.035em; color: #fff; margin: 0 0 1.1rem; }
   .gate__sub { max-width: 22rem; color: rgb(230 233 245 / 0.72); font-size: 1.05rem; line-height: 1.55; margin: 0 0 2rem; }
   .gate__skip { margin-top: 1rem; background: none; border: 0; color: rgb(230 233 245 / 0.55); font-size: 0.85rem; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
   .gate__skip:hover { color: #fff; }
@@ -311,7 +311,7 @@ const tour = ['janakan', 'we-are-designers', 'aama', 'ravana-industries', 'paper
 
   /* ---- story ---- */
   .story { position: absolute; inset: 0; z-index: 3; pointer-events: none; }
-  .caption { position: absolute; left: 50%; bottom: 17vh; translate: -50% 0; width: min(90vw, 46rem); text-align: center; margin: 0; font: 300 clamp(1.6rem, 1.1rem + 2vw, 2.7rem)/1.2 var(--font-body); letter-spacing: -0.025em; color: #fff; text-shadow: 0 2px 24px #000; opacity: 0; transition: opacity 0.7s var(--ease), translate 0.7s var(--ease); }
+  .caption { position: absolute; left: 50%; bottom: 17vh; translate: -50% 0; width: min(90vw, 46rem); text-align: center; margin: 0; font: 300 clamp(1.6rem, 1.1rem + 2vw, 2.7rem)/1.2 var(--font-display); font-variation-settings: 'opsz' 32; letter-spacing: -0.025em; color: #fff; text-shadow: 0 2px 24px #000; opacity: 0; transition: opacity 0.7s var(--ease), translate 0.7s var(--ease); }
   .caption.is-in { opacity: 1; }
   .story__skip { position: absolute; right: 2rem; bottom: 2rem; pointer-events: auto; background: none; border: 0; color: rgb(230 233 245 / 0.55); font-size: 0.85rem; cursor: pointer; }
   .story__skip:hover { color: #fff; }
@@ -321,7 +321,7 @@ const tour = ['janakan', 'we-are-designers', 'aama', 'ravana-industries', 'paper
   .xp.has-panel .dock { left: 32%; }
   .xp::after { content: ''; position: absolute; inset: auto 0 0; height: 55vh; background: linear-gradient(to top, rgb(0 0 0 / 0.85), transparent); opacity: 0; pointer-events: none; transition: opacity 0.6s; z-index: 2; }
   .xp.has-chat::after { opacity: 1; }
-  .dock__q { margin: 0; font: 300 clamp(1.5rem, 1.1rem + 1.4vw, 2.2rem)/1.2 var(--font-body); letter-spacing: -0.025em; text-align: center; text-shadow: 0 2px 20px #000; }
+  .dock__q { margin: 0; font: 300 clamp(1.5rem, 1.1rem + 1.4vw, 2.2rem)/1.2 var(--font-display); font-variation-settings: 'opsz' 32; letter-spacing: -0.025em; text-align: center; text-shadow: 0 2px 20px #000; }
   .dock__actions { display: flex; gap: 0.6rem; }
   .ask { width: 100%; display: flex; align-items: center; gap: 0.4rem; padding: 0.4rem 0.4rem 0.4rem 1.3rem; border-radius: 999px; border: 1px solid rgb(255 255 255 / 0.16); background: rgb(12 13 18 / 0.75); backdrop-filter: blur(14px); transition: border-color 0.3s; }
   .ask:focus-within { border-color: rgb(123 140 255 / 0.7); }
@@ -347,11 +347,11 @@ const tour = ['janakan', 'we-are-designers', 'aama', 'ravana-industries', 'paper
   .panel[hidden] { display: block; opacity: 0; translate: 2rem 0; pointer-events: none; }
   .panel__back { position: fixed; left: 2rem; top: 5.2rem; background: none; border: 0; color: rgb(230 233 245 / 0.7); font-size: 0.88rem; cursor: pointer; padding: 0.3rem; }
   .panel__back:hover { color: #fff; }
-  .panel h2 { font: 600 clamp(2.2rem, 1.6rem + 2vw, 3.4rem)/1.02 var(--font-display); letter-spacing: -0.035em; color: #fff; margin: 0 0 1rem; }
-  .panel__kicker { font: 400 0.75rem var(--font-mono); letter-spacing: 0.08em; text-transform: uppercase; color: rgb(230 233 245 / 0.55); margin: 0 0 0.9rem; }
+  .panel h2 { font: 600 clamp(2.2rem, 1.6rem + 2vw, 3.4rem)/1.02 var(--font-display); font-variation-settings: 'opsz' 32; letter-spacing: -0.035em; color: #fff; margin: 0 0 1rem; }
+  .panel__kicker { font: 400 0.75rem var(--font-mono); font-variant-numeric: tabular-nums; letter-spacing: 0.08em; text-transform: uppercase; color: rgb(230 233 245 / 0.55); margin: 0 0 0.9rem; }
   .panel__lede { font-size: 1.12rem; line-height: 1.55; color: rgb(230 233 245 / 0.78); margin: 0 0 1.8rem; }
   .stat { display: grid; gap: 0.2rem; margin: 0 0 1.6rem; }
-  .stat strong { font: 600 clamp(2.4rem, 1.8rem + 2vw, 3.6rem)/1 var(--font-display); letter-spacing: -0.035em; color: #fff; }
+  .stat strong { font: 600 clamp(2.4rem, 1.8rem + 2vw, 3.6rem)/1 var(--font-display); font-variation-settings: 'opsz' 32; letter-spacing: -0.035em; color: #fff; }
   .stat span { font-size: 0.85rem; color: rgb(230 233 245 / 0.6); }
   .panel__body { margin-top: 2.2rem; color: rgb(230 233 245 / 0.82); font-size: 0.98rem; line-height: 1.65; }
   .panel__body a { color: #fff; }
@@ -362,7 +362,7 @@ const tour = ['janakan', 'we-are-designers', 'aama', 'ravana-industries', 'paper
   .planets b a:hover { color: var(--accent-2); }
   .planets span { color: rgb(230 233 245 / 0.7); font-size: 0.93rem; }
   .facts { list-style: none; padding: 0; margin: 1.2rem 0; display: grid; gap: 0.4rem; }
-  .facts b { color: #fff; font-family: var(--font-display); }
+  .facts b { color: #fff; font-family: var(--font-display); font-variation-settings: 'opsz' 32; }
   .quotes figure { margin: 0 0 1.6rem; }
   .quotes blockquote { margin: 0 0 0.5rem; color: #fff; font-size: 1rem; line-height: 1.6; }
   .quotes figcaption { font-size: 0.85rem; color: rgb(230 233 245 / 0.6); }
@@ -390,7 +390,7 @@ const tour = ['janakan', 'we-are-designers', 'aama', 'ravana-industries', 'paper
   .fallback h1 { font: 300 var(--step-4)/1.05 var(--font-body); letter-spacing: -0.035em; margin: 0.6rem 0 1rem; }
   .fallback ol { list-style: none; padding: 0; margin: 3rem 0 0; border-top: 1px solid var(--line); }
   .fallback a { display: flex; justify-content: space-between; gap: 1rem; flex-wrap: wrap; padding: 1.2rem 0; border-bottom: 1px solid var(--line); text-decoration: none; }
-  .fallback b { color: var(--ink); font-family: var(--font-display); font-size: var(--step-1); font-weight: 500; }
+  .fallback b { color: var(--ink); font-family: var(--font-display); font-variation-settings: 'opsz' 32; font-size: var(--step-1); font-weight: 500; }
   .fallback span { color: var(--ink-3); }
 </style>
 

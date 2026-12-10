@@ -27,9 +27,9 @@
   --glass-strong: rgb(10 11 16 / 0.86);
 
   /* Type */
-  --font-display: 'Space Grotesk Variable', system-ui, sans-serif;
+  --font-display: 'Inter Variable', system-ui, sans-serif; /* used with opsz 32 = Inter Display */
   --font-body: 'Inter Variable', system-ui, sans-serif;
-  --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+  --font-mono: 'Inter Variable', system-ui, sans-serif; /* labels: Inter with tabular figures */
 
   --step--1: clamp(0.8rem, 0.78rem + 0.1vw, 0.875rem);
   --step-0: clamp(1rem, 0.96rem + 0.2vw, 1.125rem);
