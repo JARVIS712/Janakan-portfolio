@@ -1,0 +1,38 @@
+---
+import Base from '../../layouts/Base.astro';
+import CompanyCard from '../../components/CompanyCard.astro';
+import SectionHead from '../../components/SectionHead.astro';
+import CTA from '../../components/CTA.astro';
+import { getCompanies } from '../../lib/companies';
+
+const companies = await getCompanies();
+const groups = [
+  { label: 'Core & founder', title: 'Companies I run and co-founded', items: companies.filter((c) => c.data.kind === 'leadership' || c.data.kind === 'venture') },
+  { label: 'Outer arm', title: 'Companies where I learned to build', items: companies.filter((c) => c.data.kind === 'career') },
+  { label: 'First light', title: 'Where it started', items: companies.filter((c) => c.data.kind === 'community') },
+];
+---
+<Base title="Companies" description="Every company Janakan Mahendrarajah has founded, run or helped build, and what he did at each.">
+  <section class="section">
+    <div class="wrap">
+      <header class="phead">
+        <span class="label">The journey</span>
+        <h1>Companies.</h1>
+        <p class="lead">Not projects. Companies: what I built inside each one, and what came out of it.</p>
+      </header>
+      {groups.map((g) => (
+        <div class="group">
+          <SectionHead label={g.label} title={g.title} />
+          <div class="grid">{g.items.map((c) => <CompanyCard company={c} />)}</div>
+        </div>
+      ))}
+    </div>
+  </section>
+  <CTA />
+</Base>
+<style>
+  .phead { margin-bottom: 5rem; }
+  .phead h1 { margin-top: 0.6rem; }
+  .group + .group { margin-top: 5rem; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 1.2rem; }
+</style>

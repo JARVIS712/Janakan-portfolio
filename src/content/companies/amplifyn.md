@@ -1,11 +1,10 @@
 ---
 name: "Amplifyn"
-slug: "amplifyn"
 kind: "career"
 tagline: "Digital product agency"
 role: "Senior UI/UX Designer"
-start: 2024-03
-end: 2024-10
+start: "2024-03"
+end: "2024-10"
 status: "past"
 industry: "Software services"
 location: "Colombo, Sri Lanka"

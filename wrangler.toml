@@ -1,0 +1,7 @@
+# Cloudflare Pages project for janakan.xyz
+name = "janakan-xyz"
+pages_build_output_dir = "dist"
+compatibility_date = "2026-12-01"
+compatibility_flags = ["nodejs_compat"]
+# Secret (set in the dashboard or with `npx wrangler pages secret put ANTHROPIC_API_KEY`):
+#   ANTHROPIC_API_KEY

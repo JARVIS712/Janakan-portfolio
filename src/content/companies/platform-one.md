@@ -1,11 +1,10 @@
 ---
 name: "Platform One"
-slug: "platform-one"
 kind: "career"
 tagline: "AI-assisted B2B customer portal for enterprise clients"
 role: "Senior UI/UX Designer"
-start: 2025-11
-end: 2026-06
+start: "2025-11"
+end: "2026-06"
 status: "past"
 industry: "B2B SaaS"
 location: "Colombo, Sri Lanka (Remote)"

@@ -3,17 +3,24 @@
   "domain": "janakan.xyz",
   "positioning": {
     "eyebrow": "Founder · Operator · Product designer",
-    "headline": "I build companies, and the products inside them.",
+    "headline": "I build companies, and the products that power them.",
     "alternatives": [
-      "From the first design file to the operating plan.",
-      "I design how AI behaves, and how companies run."
+      "I build companies and the products that power them.",
+      "Founder and operator. I build companies, then the products that keep them running.",
+      "I turn ideas into companies, and companies into products people use.",
+      "From first idea to working company, and every product in between.",
+      "Companies, and the products that power them. Built from Sri Lanka, for South Asia."
     ],
-    "summary": "Chief of Operations at We Are Designers, owner of AAMA, and builder of ventures across media, consumer apps and education. 5+ years in software across government, B2B SaaS, fintech and e-commerce."
+    "secondary": "I design how AI behaves, and how companies run.",
+    "summary": "Co-founder of AAMA and Paperly.Academy, COO of We Are Designers and Ravana Industries. I lead Sri Lanka's national SuperApp Government Design System, and I've spent 5+ years building software across government, B2B SaaS, fintech and e-commerce."
   },
-  "now": "Rebuilding We Are Designers and pursuing an MBA in IT at the University of Moratuwa.",
+  "now": "Leading WAD as COO and heading the national SuperApp Government Design System, building Paperly.Academy, and doing an MBA in IT at the University of Moratuwa.",
   "location": "Colombo, Sri Lanka",
   "email": "hello@janakan.xyz",
-  "booking": { "label": "Book a 60-minute 1:1", "url": "https://calendar.app.google/dtNBrbFedZGAuqmo6" },
+  "booking": {
+    "label": "Book a 60-minute 1:1",
+    "url": "https://calendar.app.google/dtNBrbFedZGAuqmo6"
+  },
   "social": {
     "linkedin": "https://www.linkedin.com/in/janakanmahendrarajah/",
     "github": "https://github.com/JARVIS712",
@@ -21,22 +28,126 @@
     "instagram": "https://www.instagram.com/mahe_ux"
   },
   "education": [
-    { "degree": "MBA in Information Technology", "school": "University of Moratuwa", "years": "2026–2027 (in progress)" },
-    { "degree": "BSc (Hons) IT, Interactive Media", "school": "SLIIT", "years": "2023" }
+    {
+      "degree": "MBA in Information Technology",
+      "school": "University of Moratuwa",
+      "years": "2026–2027 (in progress)"
+    },
+    {
+      "degree": "BSc (Hons) IT, Interactive Media",
+      "school": "SLIIT",
+      "years": "2023"
+    }
   ],
   "teaching": [
-    { "label": "UI/UX Design for Web & Mobile", "url": "https://trianglecourses.com/ui-ux/" }
+    {
+      "label": "UI/UX Design for Web & Mobile",
+      "url": "https://trianglecourses.com/ui-ux/"
+    }
   ],
   "skills": {
-    "Leadership & operations": ["Business transformation", "Organisational design", "Team building", "Mentoring", "Stakeholder management", "Agile/Scrum"],
-    "Business growth": ["Government tenders", "Enterprise business development", "Strategic partnerships"],
-    "Technology & product": ["Product strategy", "AI-enabled products", "Design systems", "UX research", "Accessibility", "Multilingual products"],
-    "Tools": ["Figma", "Framer", "Webflow", "HTML/CSS", "Prompt engineering"]
+    "Leadership & operations": [
+      "Business transformation",
+      "Organisational design",
+      "Team building",
+      "Mentoring",
+      "Stakeholder management",
+      "Agile/Scrum"
+    ],
+    "Business growth": [
+      "Government tenders",
+      "Enterprise business development",
+      "Strategic partnerships"
+    ],
+    "Technology & product": [
+      "Product strategy",
+      "AI-enabled products",
+      "Design systems",
+      "UX research",
+      "Accessibility",
+      "Multilingual products"
+    ],
+    "Tools": [
+      "Figma",
+      "Framer",
+      "Webflow",
+      "HTML/CSS",
+      "Prompt engineering"
+    ]
   },
   "certifications": [
     "Systems Design Foundations, Udemy, 2023",
     "Complete Agile Scrum Fundamentals, Udemy, 2021",
     "Fundamentals of Digital Marketing, Google, 2021"
   ],
-  "_privacy": "Phone number and personal Hotmail from the CV are intentionally NOT included. The public contact is hello@janakan.xyz."
+  "_privacy": "Phone number and personal Hotmail from the CV are intentionally NOT included. The public contact is hello@janakan.xyz.",
+  "nowItems": [
+    {
+      "title": "We Are Designers",
+      "text": "One year in as COO. Heading the national SuperApp Government Design System.",
+      "href": "/companies/we-are-designers/"
+    },
+    {
+      "title": "Paperly.Academy",
+      "text": "An AI study companion for students. Launching in Sri Lanka, then South Asia.",
+      "href": "/companies/paperly-academy/"
+    },
+    {
+      "title": "AAMA & AADS",
+      "text": "Growing our IT arm: Zoho ERP implementation, AI automations and business solutions.",
+      "href": "/companies/aama/"
+    },
+    {
+      "title": "MBA in IT",
+      "text": "University of Moratuwa, finishing in 2027, and putting what I learn straight into practice at WAD.",
+      "href": "/about/"
+    }
+  ],
+  "principles": {
+    "_draft": "Drafted from the CV. Janakan to rewrite in his own words.",
+    "items": [
+      {
+        "title": "Structure before scale",
+        "text": "Fix the org, the delivery process and the pipeline first. Growth on a broken base just breaks faster."
+      },
+      {
+        "title": "Win the hard deal",
+        "text": "One flagship client changes what a company is allowed to become. Go after it properly."
+      },
+      {
+        "title": "Systems, not screens",
+        "text": "Design systems, operating frameworks, workflows. Build the thing that keeps producing."
+      },
+      {
+        "title": "Build for every language",
+        "text": "English, Sinhala, Tamil. If the product can't speak to everyone it serves, it isn't finished."
+      },
+      {
+        "title": "Partner up",
+        "text": "OpenAI, Microsoft, Zoho. The right partners compress years into months."
+      }
+    ]
+  },
+  "numbers": [
+    {
+      "value": "6",
+      "label": "companies founded, co-founded or run"
+    },
+    {
+      "value": "5+",
+      "label": "years building software"
+    },
+    {
+      "value": "1",
+      "label": "national government design system"
+    },
+    {
+      "value": "10k",
+      "label": "users at launch, YZ Pay"
+    },
+    {
+      "value": "3",
+      "label": "partner programs: OpenAI, Microsoft, Zoho"
+    }
+  ]
 }

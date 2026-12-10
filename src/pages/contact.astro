@@ -1,0 +1,44 @@
+---
+import Base from '../layouts/Base.astro';
+import site from '../data/site.json';
+const reasons = [
+  { t: 'Partnerships & investment', d: 'For AAMA, Paperly.Academy or Ravana Industries.' },
+  { t: 'Government & enterprise design', d: 'Design systems, super apps and digital transformation, through We Are Designers.' },
+  { t: 'Operations', d: 'Startups that need an operator: structure, delivery and sales.' },
+  { t: 'Speaking & mentoring', d: 'Product, design systems and building companies in Sri Lanka.' },
+];
+---
+<Base title="Contact" description="Get in touch with Janakan Mahendrarajah.">
+  <section class="section">
+    <div class="wrap contact">
+      <div>
+        <span class="label">Open channel</span>
+        <h1>Let’s talk.</h1>
+        <p class="lead">The fastest way is a 1:1 call. You'll talk to me directly.</p>
+        <div class="actions">
+          <a class="btn btn--primary" href={site.booking.url} target="_blank" rel="noopener">{site.booking.label}</a>
+          <a class="btn" href={`mailto:${site.email}`}>{site.email}</a>
+        </div>
+        <ul class="social">
+          {Object.entries(site.social).map(([k, v]) => <li><a href={v} target="_blank" rel="me noopener" class="label">{k} ↗</a></li>)}
+        </ul>
+      </div>
+      <ul class="reasons">
+        {reasons.map((r) => <li class="glass"><h2>{r.t}</h2><p class="muted">{r.d}</p></li>)}
+      </ul>
+    </div>
+  </section>
+</Base>
+<style>
+  .contact { display: grid; grid-template-columns: 1.1fr 1fr; gap: 4rem; align-items: start; }
+  h1 { margin-top: 0.6rem; }
+  .actions { display: flex; flex-wrap: wrap; gap: 0.8rem; margin-top: 2rem; }
+  .social { list-style: none; padding: 0; margin: 3rem 0 0; display: flex; gap: 1.4rem; flex-wrap: wrap; }
+  .social a { text-decoration: none; }
+  .social a:hover { color: var(--ink); }
+  .reasons { list-style: none; margin: 0; padding: 0; display: grid; gap: 1rem; }
+  .reasons li { padding: 1.4rem 1.6rem; }
+  .reasons h2 { font-size: var(--step-1); margin-bottom: 0.3rem; }
+  .reasons p { margin: 0; font-size: 0.95rem; }
+  @media (max-width: 900px) { .contact { grid-template-columns: 1fr; } }
+</style>

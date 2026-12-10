@@ -1,11 +1,10 @@
 ---
 name: "Pelican Cube"
-slug: "pelican-cube"
 kind: "career"
 tagline: "Digital products for government and commercial clients"
 role: "Senior UI/UX Designer"
-start: 2024-11
-end: 2025-10
+start: "2024-11"
+end: "2025-10"
 status: "past"
 industry: "Software services"
 location: "Colombo, Sri Lanka"

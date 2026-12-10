@@ -1,0 +1,85 @@
+---
+import Base from '../layouts/Base.astro';
+import SectionHead from '../components/SectionHead.astro';
+import Testimonials from '../components/Testimonials.astro';
+import CTA from '../components/CTA.astro';
+import site from '../data/site.json';
+---
+<Base title="About" description="Janakan Mahendrarajah: founder, operator and product designer from Sri Lanka.">
+  <section class="section">
+    <div class="wrap about">
+      <div class="about__portrait glass" aria-label="Portrait coming soon">
+        <span class="label">Portrait: coming soon</span>
+      </div>
+      <div>
+        <span class="label">About</span>
+        <h1>Janakan Mahendrarajah</h1>
+        <p class="lead">{site.positioning.secondary}</p>
+        <div class="prose">
+          <p>I started as a design intern at Zapmii in 2021. Since then I've worked through fintech, B2B SaaS, e-commerce and government products, and moved from designing screens to running companies.</p>
+          <p>Today I'm COO of <a href="/companies/we-are-designers/">We Are Designers</a>, where I head Sri Lanka's national SuperApp Government Design System. I co-founded <a href="/companies/aama/">AAMA</a> with Janakan Sivagnanam, and I'm building <a href="/companies/paperly-academy/">Paperly.Academy</a>, an AI study companion for students. As COO of <a href="/companies/ravana-industries/">Ravana Industries</a> I came up with German.lk and Canadian.lk.</p>
+          <p>I design for Sinhala, Tamil and English users, and I care about building companies in Sri Lanka that can compete anywhere.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="wrap">
+      <SectionHead label="Toolkit" title="What I bring." />
+      <div class="skills">
+        {Object.entries(site.skills).map(([group, list]) => (
+          <div class="reveal">
+            <span class="label">{group}</span>
+            <ul>{list.map((s) => <li>{s}</li>)}</ul>
+          </div>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="wrap two">
+      <div>
+        <SectionHead label="Observatories" title="Education." />
+        <ul class="list">
+          {site.education.map((e) => <li><strong>{e.degree}</strong><span class="muted">{e.school} · {e.years}</span></li>)}
+        </ul>
+        <ul class="list list--small">
+          {site.certifications.map((c) => <li class="muted">{c}</li>)}
+        </ul>
+      </div>
+      <div>
+        <SectionHead label="Giving back" title="Teaching." />
+        <ul class="list">
+          {site.teaching.map((t) => <li><a href={t.url} target="_blank" rel="noopener"><strong>{t.label} ↗</strong></a><span class="muted">Course on Triangle Courses</span></li>)}
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="wrap">
+      <SectionHead label="Signals" title="What people say." />
+      <Testimonials />
+    </div>
+  </section>
+  <CTA />
+</Base>
+<style>
+  .about { display: grid; grid-template-columns: 1fr 1.4fr; gap: clamp(2rem, 6vw, 5rem); align-items: start; }
+  .about__portrait { aspect-ratio: 4 / 5; display: grid; place-items: end start; padding: 1.4rem; background: radial-gradient(circle at 50% 35%, rgb(255 200 112 / 0.18), transparent 60%), var(--glass); }
+  .about h1 { margin-top: 0.6rem; font-size: var(--step-3); }
+  .prose { margin-top: 2rem; }
+  .prose a { color: var(--ink); text-decoration-color: var(--core); text-underline-offset: 3px; }
+  .skills { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1.5rem; }
+  .skills ul { list-style: none; padding: 0; margin: 1rem 0 0; display: grid; gap: 0.4rem; color: var(--ink); }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 3rem; }
+  .list { list-style: none; padding: 0; margin: 0; display: grid; gap: 1rem; }
+  .list li { display: grid; gap: 0.15rem; padding-bottom: 1rem; border-bottom: 1px solid var(--line); }
+  .list strong { color: var(--ink); font-weight: 500; }
+  .list a { text-decoration: none; }
+  .list--small { margin-top: 1.5rem; font-size: 0.9rem; gap: 0.4rem; }
+  .list--small li { padding-bottom: 0.4rem; }
+  @media (max-width: 900px) { .about, .two { grid-template-columns: 1fr; } .skills { grid-template-columns: 1fr 1fr; } .about__portrait { max-width: 360px; } }
+</style>

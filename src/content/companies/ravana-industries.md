@@ -1,37 +1,38 @@
 ---
 name: "Ravana Industries"
-slug: "ravana-industries"
 kind: "venture"
-tagline: "Home of Vettri, a Tamil panchangam app"   # TODO: confirm what Ravana Industries is
-role: "Lead Product Designer"   # TODO: founder / co-founder? Listed under "My Companies" on the current site
-start: TODO
+tagline: "IP holding company behind German.lk, Canadian.lk and Vettri"
+role: "Chief Operating Officer"
+start: null
 end: null
 status: "active"
-industry: "Consumer apps"
+industry: "Education, migration & consumer apps"
 location: "Sri Lanka"
 website: "https://ravanaindustries.com"
 starColor: "#7B5CFF"
-magnitude: 3
-skills: ["0→1", "product strategy", "brand", "multilingual products"]
+magnitude: 4
+skills: ["0→1", "operations", "product strategy", "brand", "multilingual products"]
+products:
+  - { name: "German.lk", url: "https://www.german.lk", summary: "Germany pathways for Sri Lankans: study, Ausbildung, Chancenkarte, Au Pair and visa readiness." }
+  - { name: "Canadian.lk", url: null, summary: "TODO: one line on what Canadian.lk does." }
+  - { name: "Vettri", url: "https://vettri.life", summary: "A daily Tamil panchangam app for South Indian and Sri Lankan users, on iOS, with widgets and a website." }
 planets:
+  - area: "Concept"
+    summary: "Conceived German.lk and Canadian.lk. Ravana Industries holds the IP for both."
+  - area: "Operations"
+    summary: "Ran operations as COO across Ravana's brands."
   - area: "Product"
-    summary: "Designing Vettri from scratch: a daily panchangam app for South Indian and Sri Lankan users, mobile first on iOS, with widgets and a website."
-  - area: "Brand"
-    summary: "Set the product name, visual theme and an English and Tamil type system."
-  - area: "Go-to-market"
-    summary: "Building the vettri.life launch page, waitlist first, with the App Store release to follow."
-metrics: []   # TODO: waitlist size once live
+    summary: "Designed Vettri from scratch: the name, visual theme and an English and Tamil type system, with a waitlist-first launch."
+metrics: []
 milestones:
-  - { date: TODO, text: "vettri.life waitlist live" }
-  - { date: TODO, text: "App Store release" }
-links:
-  - { label: "Vettri", url: "https://vettri.life" }
-  - { label: "Vettri case study", url: "https://contra.com/p/erRmNQmU-vettri-a-tamil-panchangam-app-widgets-and-website" }
+  - { date: null, text: "German.lk launched" }
+  - { date: null, text: "Canadian.lk launched" }
+  - { date: null, text: "vettri.life waitlist live" }
 featured: true
+todo:
+  - "Start year and launch dates"
+  - "What Canadian.lk does (one line), and its URL"
+  - "Any numbers: students placed, leads, waitlist size"
 ---
 
-<!-- DRAFT from CV and current site. Rewrite in your own voice. -->
-
-Vettri tells Tamil families when the good time is, in seconds, for the town they live in.
-
-**What I learned.** TODO
+As COO of Ravana Industries, I came up with German.lk and Canadian.lk and built them. Both help Sri Lankans find a path to study and work abroad, and Ravana holds the IP for both. I also designed Vettri, a Tamil panchangam app, from scratch.

@@ -1,0 +1,59 @@
+---
+import site from '../data/site.json';
+const path = Astro.url.pathname;
+const links = [
+  { href: '/companies/', label: 'Companies' },
+  { href: '/about/', label: 'About' },
+  { href: '/now/', label: 'Now' },
+  { href: '/perks/', label: 'Perks' },
+  { href: '/contact/', label: 'Contact' },
+];
+---
+<header class="nav">
+  <div class="wrap nav__inner">
+    <a href="/" class="nav__logo" aria-label={`${site.name}, home`}>
+      janakan<span class="nav__dot">.</span>
+    </a>
+    <nav aria-label="Main">
+      <ul class="nav__links">
+        {links.map((l) => (
+          <li><a href={l.href} aria-current={path.startsWith(l.href) ? 'page' : undefined}>{l.label}</a></li>
+        ))}
+      </ul>
+    </nav>
+    <a class="btn btn--primary nav__cta" href={site.booking.url} target="_blank" rel="noopener">Book a call</a>
+    <details class="nav__mobile">
+      <summary aria-label="Menu"><span></span><span></span></summary>
+      <div class="nav__sheet glass">
+        <ul>
+          <li><a href="/">Galaxy</a></li>
+          {links.map((l) => <li><a href={l.href}>{l.label}</a></li>)}
+        </ul>
+        <a class="btn btn--primary" href={site.booking.url} target="_blank" rel="noopener">Book a call</a>
+      </div>
+    </details>
+  </div>
+</header>
+
+<style>
+  .nav { position: sticky; top: 0; z-index: 50; padding-block: 0.9rem; background: linear-gradient(to bottom, rgb(3 4 10 / 0.85), rgb(3 4 10 / 0)); }
+  .nav__inner { display: flex; align-items: center; gap: 1.5rem; }
+  .nav__logo { text-decoration: none; font: italic 600 1.55rem/1 var(--font-display); letter-spacing: -0.03em; color: #fff; }
+  .nav__dot { color: var(--accent); }
+  nav { margin-left: auto; }
+  .nav__links { display: flex; gap: 0.25rem; list-style: none; margin: 0; padding: 0.3rem; border: 1px solid var(--line); border-radius: 999px; background: var(--glass); backdrop-filter: blur(12px); }
+  .nav__links a { display: block; padding: 0.4rem 0.9rem; border-radius: 999px; text-decoration: none; font-size: 0.88rem; color: var(--ink-2); transition: color 0.2s, background 0.2s; }
+  .nav__links a:hover, .nav__links a[aria-current='page'] { color: var(--ink); background: rgb(255 255 255 / 0.06); }
+  .nav__cta { padding: 0.6em 1.1em; }
+  .nav__mobile { display: none; margin-left: auto; position: relative; }
+  .nav__mobile summary { list-style: none; cursor: pointer; width: 44px; height: 44px; display: grid; place-content: center; gap: 6px; border: 1px solid var(--line-2); border-radius: 50%; }
+  .nav__mobile summary::-webkit-details-marker { display: none; }
+  .nav__mobile summary span { width: 18px; height: 1.5px; background: var(--ink); }
+  .nav__sheet { position: absolute; right: 0; top: 54px; width: min(80vw, 300px); padding: 1.2rem; display: grid; gap: 1rem; }
+  .nav__sheet ul { list-style: none; padding: 0; margin: 0; display: grid; gap: 0.2rem; }
+  .nav__sheet a:not(.btn) { display: block; padding: 0.55rem 0.4rem; text-decoration: none; font-family: var(--font-display); font-size: 1.2rem; color: var(--ink); }
+  @media (max-width: 820px) {
+    nav, .nav__cta { display: none; }
+    .nav__mobile { display: block; }
+  }
+</style>

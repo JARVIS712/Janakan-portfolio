@@ -1,0 +1,24 @@
+---
+import site from '../data/site.json';
+interface Props { title?: string; text?: string; }
+const { title = 'Building something? Let’s talk.', text = 'Partnerships, operations, government and enterprise design, or a startup that needs an operator. I reply to every message.' } = Astro.props;
+---
+<section class="section">
+  <div class="wrap">
+    <div class="cta glass reveal">
+      <span class="label">Open channel</span>
+      <h2>{title}</h2>
+      <p class="lead">{text}</p>
+      <div class="cta__actions">
+        <a class="btn btn--primary" href={site.booking.url} target="_blank" rel="noopener">{site.booking.label}</a>
+        <a class="btn" href={`mailto:${site.email}`}>{site.email}</a>
+      </div>
+    </div>
+  </div>
+</section>
+<style>
+  .cta { padding: clamp(2rem, 6vw, 4.5rem); position: relative; overflow: hidden; }
+  .cta::after { content: ''; position: absolute; right: -10%; top: -60%; width: 60%; aspect-ratio: 1; background: radial-gradient(circle, rgb(255 200 112 / 0.25), rgb(123 92 255 / 0.12) 40%, transparent 70%); pointer-events: none; }
+  .cta h2 { max-width: 16ch; margin-top: 0.6rem; }
+  .cta__actions { display: flex; flex-wrap: wrap; gap: 0.8rem; margin-top: 2rem; }
+</style>

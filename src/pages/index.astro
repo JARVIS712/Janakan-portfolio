@@ -1,0 +1,400 @@
+---
+import Base from '../layouts/Base.astro';
+import site from '../data/site.json';
+import { getCollection } from 'astro:content';
+import { getCompanies, period, formatYM } from '../lib/companies';
+import type { NodeDef } from '../components/experience/scene';
+
+const companies = await getCompanies();
+const byId = Object.fromEntries(companies.map((c) => [c.id, c]));
+const career = companies.filter((c) => c.data.kind === 'career');
+const testimonials = await getCollection('testimonials');
+const perks = await getCollection('perks');
+
+// Where every star sits in the 3D galaxy (Janakan at the centre).
+const nodes: NodeDef[] = [
+  { id: 'janakan', label: 'Janakan Mahendrarajah', glyph: 'core', pos: [0, 0, 0], color: '#ffffff', size: 1.2, satellites: 0 },
+  { id: 'we-are-designers', label: 'We Are Designers', glyph: 'icosa', pos: [3.0, 1.0, -0.6], color: '#ffe2b0', size: 1.25, satellites: byId['we-are-designers'].data.planets.length },
+  { id: 'aama', label: 'AAMA', glyph: 'orbit', pos: [-3.0, -0.4, 0.4], color: '#ffd0dc', size: 1.1, satellites: byId['aama'].data.planets.length },
+  { id: 'ravana-industries', label: 'Ravana Industries', glyph: 'octa', pos: [2.0, -2.1, 0.7], color: '#d9d0ff', size: 1.1, satellites: byId['ravana-industries'].data.products.length },
+  { id: 'paperly-academy', label: 'Paperly.Academy', glyph: 'dodeca', pos: [-1.3, -2.5, -0.5], color: '#e6dcff', size: 1, satellites: 2 },
+  { id: 'learned', label: 'Where I learned', glyph: 'cluster', pos: [4.4, 3.4, -2.6], color: '#dce6ff', size: 1, satellites: career.length },
+  { id: 'testimonials', label: 'What people say', glyph: 'rings', pos: [-2.9, 2.4, -1.0], color: '#ffffff', size: 1, satellites: 0 },
+  { id: 'now', label: 'Now', glyph: 'nebula', pos: [0.4, 3.0, -1.6], color: '#ff9fbd', size: 1, satellites: 0 },
+  { id: 'perks', label: 'Perks', glyph: 'spark', pos: [-5.2, 0.6, -2.4], color: '#cfe8ff', size: 0.7, satellites: 0 },
+  { id: 'first-light', label: 'First light', glyph: 'spark', pos: [6.2, -0.8, -3.2], color: '#ffb37a', size: 0.9, satellites: 0, hidden: true },
+  { id: 'you', label: 'You', glyph: 'you', pos: [-4.6, -3.9, 1.6], color: '#7b8cff', size: 0.9, satellites: 0 },
+];
+const founderIds = ['we-are-designers', 'aama', 'ravana-industries', 'paperly-academy'];
+
+const story = [
+  { text: 'Hi. I’m Janakan.', shape: 'point', ms: 3000 },
+  { text: 'I started as a design intern in Colombo,', shape: 'screens', ms: 3400 },
+  { text: 'drawing screens for other people’s companies.', shape: 'screens', ms: 3200 },
+  { text: 'Then I stopped drawing screens…', shape: 'burst', ms: 2800 },
+  { text: '…and started building companies.', shape: 'galaxy', ms: 3400 },
+  { text: 'Media. Education. AI. A national design system.', shape: 'galaxy', ms: 3600 },
+  { text: 'Each one became a star in my galaxy.', shape: 'constellation', ms: 3600, nodes: true },
+  { text: 'Let me show you around.', shape: 'disc', ms: 2400 },
+];
+const tour = ['janakan', 'we-are-designers', 'aama', 'ravana-industries', 'paperly-academy', 'learned', 'testimonials', 'now'];
+---
+<Base bare description={site.positioning.summary}>
+  <div class="xp" data-xp data-nodes={JSON.stringify(nodes)} data-story={JSON.stringify(story)} data-tour={JSON.stringify(tour)} data-founders={JSON.stringify(founderIds)}>
+    <canvas class="xp__canvas" aria-hidden="true"></canvas>
+
+    <!-- labels projected from 3D -->
+    <div class="xp__labels" aria-label="Stars in the galaxy">
+      {nodes.map((n) => (
+        <button type="button" class:list={['nlabel', `nlabel--${n.glyph}`]} data-node={n.id} aria-controls="panel">
+          {n.id === 'you' ? 'You' : n.label}
+        </button>
+      ))}
+    </div>
+
+    <!-- top bar -->
+    <header class="topbar" data-ui="explore">
+      <a class="wordmark" href="/" aria-label="Janakan, home">janakan<span>.</span></a>
+      <a class="toplink" href="/companies/">Explore</a>
+      <div class="progress" aria-live="polite">
+        <span class="dots">{founderIds.map(() => <i></i>)}</span>
+        <svg class="lock" viewBox="0 0 16 16" aria-hidden="true"><path d="M4.5 7V5.2a3.5 3.5 0 0 1 7 0V7" fill="none" stroke="currentColor" stroke-width="1.4"/><rect x="3" y="7" width="10" height="7" rx="1.5" fill="currentColor"/></svg>
+        <span class="progress__text"><b data-visited>0</b> of {founderIds.length} companies</span>
+      </div>
+      <div class="topbar__right">
+        <button type="button" class="toplink" data-replay>Intro</button>
+        <button type="button" class="sound" data-sound aria-pressed="false" aria-label="Sound">
+          <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 8v4h3l4 3V5L6 8H3z" fill="currentColor"/><path class="wave" d="M13 7.5a3.5 3.5 0 0 1 0 5M15 5.5a6.5 6.5 0 0 1 0 9" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- gate -->
+    <section class="gate" data-gate aria-labelledby="gate-title">
+      <p class="gate__who">{site.name}, founder &amp; COO</p>
+      <h1 id="gate-title">Enter my galaxy.</h1>
+      <p class="gate__sub">A short story, about half a minute. Then ask my AI anything about the companies I build.</p>
+      <button type="button" class="pill pill--big" data-enter>
+        <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 8v4h3l4 3V5L6 8H3z" fill="currentColor"/><path d="M13 7.5a3.5 3.5 0 0 1 0 5" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>
+        Step in, sound on
+      </button>
+      <button type="button" class="gate__skip" data-skip-story>Skip the story</button>
+      <p class="gate__note">No cookies. This device only remembers that you’ve seen the story. Chats aren’t stored. <a href="/privacy/">Privacy</a></p>
+    </section>
+
+    <!-- story captions -->
+    <div class="story" data-story-layer hidden>
+      <p class="caption" data-caption aria-live="polite"></p>
+      <button type="button" class="story__skip" data-skip-story>Skip intro</button>
+    </div>
+
+    <!-- explore dock -->
+    <div class="dock" data-ui="explore">
+      <div class="chat" data-chat hidden>
+        <div class="chat__log" data-log aria-live="polite"></div>
+      </div>
+      <p class="dock__q" data-q>So, what are you building?</p>
+      <div class="dock__actions">
+        <button type="button" class="pill" data-tour-btn>Show me around</button>
+        <button type="button" class="pill pill--ghost" data-chat-toggle hidden>Show the conversation</button>
+      </div>
+      <form class="ask" data-ask>
+        <label class="sr-only" for="ask-input">Ask about Janakan</label>
+        <input id="ask-input" name="q" autocomplete="off" placeholder="A startup, a design system, operations, AI…" maxlength="600" />
+        <button type="button" class="ask__mic" data-mic aria-label="Talk instead of typing" hidden>
+          <svg viewBox="0 0 20 20" aria-hidden="true"><rect x="7" y="2.5" width="6" height="10" rx="3" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M4.5 9.5a5.5 5.5 0 0 0 11 0M10 15v2.5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>
+        </button>
+        <button type="submit" class="ask__send" aria-label="Send">
+          <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h11M11 6l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+      </form>
+      <p class="dock__hint" data-hint>Type a question, or tap a star</p>
+    </div>
+
+    <!-- side panel -->
+    <aside id="panel" class="panel" data-panel aria-live="polite" hidden>
+      <button type="button" class="panel__back" data-back>← Pull back</button>
+
+      <article data-for="janakan" hidden>
+        <h2>{site.name}</h2>
+        <p class="panel__lede">Founder and operator from Sri Lanka. Five years from design intern to running companies.</p>
+        <p class="stat"><strong>6</strong><span>companies founded, co-founded or run</span></p>
+        <button type="button" class="pill pill--blue" data-ask-about="Janakan">Ask about Janakan</button>
+        <div class="panel__body">
+          <p>{site.positioning.summary}</p>
+          <ul class="facts">
+            {site.numbers.map((n) => <li><b>{n.value}</b> {n.label}</li>)}
+          </ul>
+          <p class="muted">{site.positioning.secondary}</p>
+          <a class="more" href="/about/">More about me →</a>
+        </div>
+      </article>
+
+      {founderIds.map((id) => {
+        const c = byId[id];
+        const d = c.data;
+        const m = d.metrics[0];
+        return (
+          <article data-for={id} hidden>
+            <p class="panel__kicker">{d.role} · {period(c)}</p>
+            <h2>{d.name}</h2>
+            <p class="panel__lede">{d.tagline}</p>
+            {m ? <p class="stat"><strong>{m.value}</strong><span>{m.label}</span></p>
+               : <p class="stat"><strong>{d.status === 'building' ? 'Building' : 'Active'}</strong><span>{d.industry}</span></p>}
+            <button type="button" class="pill pill--blue" data-ask-about={d.name}>Ask about {d.name.split(',')[0]}</button>
+            <div class="panel__body">
+              {d.planets.length > 0 && (
+                <ul class="planets">{d.planets.map((p) => <li><b>{p.area}</b><span>{p.summary}</span></li>)}</ul>
+              )}
+              {d.products.length > 0 && (
+                <ul class="planets">{d.products.map((p) => <li><b>{p.url ? <a href={p.url} target="_blank" rel="noopener">{p.name} ↗</a> : p.name}</b><span>{p.summary.startsWith('TODO') ? 'Details coming soon.' : p.summary}</span></li>)}</ul>
+              )}
+              <a class="more" href={`/companies/${id}/`}>Read the full story →</a>
+            </div>
+          </article>
+        );
+      })}
+
+      <article data-for="learned" hidden>
+        <p class="panel__kicker">2021 – 2026</p>
+        <h2>Where I learned to build</h2>
+        <p class="panel__lede">Five companies, five years. Fintech, B2B SaaS, government and e-commerce, from intern to product lead.</p>
+        <p class="stat"><strong>10k</strong><span>users at launch for YZ Pay, at Cryptware</span></p>
+        <button type="button" class="pill pill--blue" data-ask-about="Janakan's career before founding">Ask about the journey</button>
+        <div class="panel__body">
+          <ul class="planets">
+            {career.map((c) => (
+              <li><b><a href={`/companies/${c.id}/`}>{c.data.name}</a></b><span>{c.data.role} · {period(c)}{c.data.metrics[0] ? ` · ${c.data.metrics[0].value} ${c.data.metrics[0].label.toLowerCase()}` : ''}</span></li>
+            ))}
+          </ul>
+        </div>
+      </article>
+
+      <article data-for="testimonials" hidden>
+        <h2>What people say</h2>
+        <p class="panel__lede">Co-workers, leads and a CEO, in their own words.</p>
+        <div class="panel__body quotes">
+          {testimonials.map((t) => (
+            <figure><blockquote>“{t.body?.trim()}”</blockquote><figcaption><b>{t.data.name}</b> · {t.data.title}</figcaption></figure>
+          ))}
+        </div>
+      </article>
+
+      <article data-for="now" hidden>
+        <p class="panel__kicker">The nebula · Dec 2026</p>
+        <h2>Now</h2>
+        <p class="panel__lede">{site.now}</p>
+        <div class="panel__body">
+          <ul class="planets">{site.nowItems.map((n) => <li><b><a href={n.href}>{n.title}</a></b><span>{n.text}</span></li>)}</ul>
+        </div>
+      </article>
+
+      <article data-for="perks" hidden>
+        <h2>Perks</h2>
+        <p class="panel__lede">Tools I use to build companies. Sign up through these for discounts and bonuses.</p>
+        <div class="panel__body">
+          <ul class="planets">{perks.map((p) => <li><b><a href={p.data.url} target="_blank" rel="noopener sponsored">{p.data.name} ↗</a></b><span>{p.data.benefit}</span></li>)}</ul>
+          <a class="more" href="/perks/">All perks →</a>
+        </div>
+      </article>
+
+      <article data-for="first-light" hidden>
+        <p class="panel__kicker">Hidden star · 2019</p>
+        <h2>First light</h2>
+        <p class="panel__lede">Before any company, there was Colour The North: a public art project to bring colour back to Jaffna.</p>
+        <p class="stat"><strong>LKR 1M</strong><span>raised through a social media campaign</span></p>
+        <div class="panel__body">
+          <p>I led a team of painters and artists for weeks. It was the first time I led people and raised money for an idea. Everything since started there.</p>
+          <a class="more" href="/companies/colour-the-north/">Read more →</a>
+        </div>
+      </article>
+
+      <article data-for="you" hidden>
+        <h2>You are here.</h2>
+        <p class="panel__lede">Every star in this galaxy started as a conversation. Tell me what you’re building.</p>
+        <div class="panel__body">
+          <a class="pill pill--blue" href={site.booking.url} target="_blank" rel="noopener">{site.booking.label}</a>
+          <p class="muted" style="margin-top:1rem">Or email <a href={`mailto:${site.email}`}>{site.email}</a></p>
+        </div>
+      </article>
+    </aside>
+
+    <p class="toast" data-toast role="status" hidden></p>
+  </div>
+
+  <!-- list version: shown without JavaScript or WebGL -->
+  <section class="fallback" aria-labelledby="fb-title">
+    <div class="wrap">
+      <p class="label">{site.name}</p>
+      <h1 id="fb-title">Everything in my galaxy.</h1>
+      <p class="lead">{site.positioning.headline} In order. Pick a star to read it.</p>
+      <ol>
+        {companies.filter((c) => c.data.kind !== 'community').map((c) => (
+          <li><a href={`/companies/${c.id}/`}><b>{c.data.name}</b><span>{c.data.role} · {period(c)}</span></a></li>
+        ))}
+        <li><a href="/about/"><b>About me</b><span>Story, skills, education</span></a></li>
+        <li><a href="/now/"><b>Now</b><span>What I’m building right now</span></a></li>
+        <li><a href="/perks/"><b>Perks</b><span>Tools I use, with discounts</span></a></li>
+        <li><a href="/contact/"><b>Contact</b><span>{site.email}</span></a></li>
+      </ol>
+    </div>
+  </section>
+</Base>
+
+<style is:global>
+  body.bare { background: #000; overflow: hidden; }
+  html.no-xp body.bare, html:not(.js) body.bare { overflow: auto; }
+</style>
+
+<style>
+  /* ---- shell ---- */
+  .xp { position: fixed; inset: 0; color: #f2f3f7; font-family: var(--font-body); }
+  :global(html:not(.js)) .xp, :global(html.no-xp) .xp { display: none; }
+  .xp__canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: grab; }
+  .xp__canvas:active { cursor: grabbing; }
+  [data-ui='explore'] { opacity: 0; pointer-events: none; transition: opacity 1s var(--ease); }
+  .xp.is-explore [data-ui='explore'] { opacity: 1; pointer-events: auto; }
+
+  /* ---- node labels ---- */
+  .xp__labels { position: absolute; inset: 0; pointer-events: none; }
+  .nlabel {
+    position: absolute; left: 0; top: 0; opacity: 0;
+    margin: 0 0 0 18px; translate: 0 -50%;
+    font: 500 0.85rem/1 var(--font-display); color: rgb(230 233 245 / 0.8); letter-spacing: 0.01em;
+    background: transparent; border: 0; padding: 0.35rem 0.5rem; border-radius: 6px; cursor: pointer;
+    white-space: nowrap; transition: color 0.3s, background 0.3s;
+  }
+  .nlabel::before { content: ''; position: absolute; left: -26px; top: 50%; width: 30px; height: 30px; translate: 0 -50%; }
+  .nlabel:hover, .nlabel:focus-visible { color: #fff; background: rgb(255 255 255 / 0.06); }
+  .nlabel.is-focus { color: var(--accent-2); background: rgb(123 140 255 / 0.14); margin-left: clamp(70px, 9vw, 140px); }
+  .nlabel--core { font-size: 1.05rem; color: #fff; font-weight: 600; }
+  .nlabel--you { color: var(--accent-2); background: rgb(123 140 255 / 0.16); font-size: 0.78rem; }
+
+  /* ---- top bar ---- */
+  .topbar { position: absolute; inset: 0 0 auto; display: flex; align-items: center; gap: 1.6rem; padding: 1.5rem 2rem; z-index: 4; }
+  .wordmark { font: italic 600 1.55rem/1 var(--font-display); letter-spacing: -0.03em; color: #fff; text-decoration: none; }
+  .wordmark span { color: var(--accent); }
+  .toplink { font: 400 0.88rem var(--font-body); color: rgb(230 233 245 / 0.65); text-decoration: none; background: none; border: 0; cursor: pointer; padding: 0.3rem; }
+  .toplink:hover { color: #fff; }
+  .progress { position: absolute; left: 50%; translate: -50% 0; display: flex; align-items: center; gap: 0.7rem; font-size: 0.78rem; color: rgb(230 233 245 / 0.6); }
+  .dots { display: flex; gap: 0.55rem; }
+  .dots i { width: 11px; height: 11px; border-radius: 50%; border: 1.2px solid rgb(230 233 245 / 0.55); transition: background 0.4s, border-color 0.4s, box-shadow 0.4s; }
+  .dots i.on { background: var(--accent); border-color: var(--accent); box-shadow: 0 0 10px var(--accent); }
+  .lock { width: 13px; height: 13px; transition: color 0.4s; }
+  .progress.is-done .lock { color: #ffb37a; }
+  .topbar__right { margin-left: auto; display: flex; align-items: center; gap: 1.2rem; }
+  .sound { width: 34px; height: 34px; display: grid; place-items: center; background: none; border: 0; color: rgb(230 233 245 / 0.7); cursor: pointer; }
+  .sound svg { width: 18px; }
+  .sound[aria-pressed='false'] .wave { opacity: 0.25; }
+  .sound:hover { color: #fff; }
+
+  /* ---- gate ---- */
+  .gate { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; padding: 0 1.5rem 7vh; text-align: center; z-index: 4; transition: opacity 1.2s var(--ease); background: radial-gradient(ellipse at 50% 100%, rgb(0 0 0 / 0.75), transparent 60%); }
+  .gate.is-gone { opacity: 0; pointer-events: none; }
+  .gate__who { font: 500 0.9rem var(--font-body); color: rgb(230 233 245 / 0.75); margin: 0 0 1rem; }
+  .gate h1 { font: 300 clamp(2.6rem, 1.8rem + 3vw, 4.4rem)/1.05 var(--font-body); letter-spacing: -0.035em; color: #fff; margin: 0 0 1.1rem; }
+  .gate__sub { max-width: 22rem; color: rgb(230 233 245 / 0.72); font-size: 1.05rem; line-height: 1.55; margin: 0 0 2rem; }
+  .gate__skip { margin-top: 1rem; background: none; border: 0; color: rgb(230 233 245 / 0.55); font-size: 0.85rem; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+  .gate__skip:hover { color: #fff; }
+  .gate__note { margin: 1.2rem 0 0; max-width: 19rem; font-size: 0.75rem; line-height: 1.45; color: rgb(230 233 245 / 0.5); }
+  .gate__note a { color: rgb(230 233 245 / 0.8); }
+
+  /* ---- pills ---- */
+  .pill { display: inline-flex; align-items: center; gap: 0.6rem; padding: 0.7rem 1.15rem; border-radius: 999px; border: 1px solid rgb(255 255 255 / 0.18); background: rgb(255 255 255 / 0.04); color: #fff; font: 500 0.9rem var(--font-body); cursor: pointer; text-decoration: none; backdrop-filter: blur(10px); transition: background 0.3s, border-color 0.3s; }
+  .pill:hover { background: rgb(255 255 255 / 0.09); border-color: rgb(255 255 255 / 0.3); }
+  .pill svg { width: 18px; }
+  .pill--big { padding: 1rem 1.8rem; font-size: 1.02rem; font-weight: 600; background: rgb(20 21 28 / 0.8); }
+  .pill--blue { background: var(--accent); border-color: var(--accent); color: #070814; font-weight: 600; }
+  .pill--blue:hover { background: var(--accent-2); border-color: var(--accent-2); }
+  .pill--ghost { background: transparent; }
+  .pill[hidden], .ask button[hidden] { display: none; }
+
+  /* ---- story ---- */
+  .story { position: absolute; inset: 0; z-index: 3; pointer-events: none; }
+  .caption { position: absolute; left: 50%; bottom: 17vh; translate: -50% 0; width: min(90vw, 46rem); text-align: center; margin: 0; font: 300 clamp(1.6rem, 1.1rem + 2vw, 2.7rem)/1.2 var(--font-body); letter-spacing: -0.025em; color: #fff; text-shadow: 0 2px 24px #000; opacity: 0; transition: opacity 0.7s var(--ease), translate 0.7s var(--ease); }
+  .caption.is-in { opacity: 1; }
+  .story__skip { position: absolute; right: 2rem; bottom: 2rem; pointer-events: auto; background: none; border: 0; color: rgb(230 233 245 / 0.55); font-size: 0.85rem; cursor: pointer; }
+  .story__skip:hover { color: #fff; }
+
+  /* ---- dock ---- */
+  .dock { position: absolute; left: 50%; bottom: 1.6rem; translate: -50% 0; width: min(92vw, 34rem); display: flex; flex-direction: column; align-items: center; gap: 0.9rem; z-index: 3; transition: opacity 1s var(--ease), left 0.8s var(--ease); }
+  .xp.has-panel .dock { left: 32%; }
+  .xp::after { content: ''; position: absolute; inset: auto 0 0; height: 55vh; background: linear-gradient(to top, rgb(0 0 0 / 0.85), transparent); opacity: 0; pointer-events: none; transition: opacity 0.6s; z-index: 2; }
+  .xp.has-chat::after { opacity: 1; }
+  .dock__q { margin: 0; font: 300 clamp(1.5rem, 1.1rem + 1.4vw, 2.2rem)/1.2 var(--font-body); letter-spacing: -0.025em; text-align: center; text-shadow: 0 2px 20px #000; }
+  .dock__actions { display: flex; gap: 0.6rem; }
+  .ask { width: 100%; display: flex; align-items: center; gap: 0.4rem; padding: 0.4rem 0.4rem 0.4rem 1.3rem; border-radius: 999px; border: 1px solid rgb(255 255 255 / 0.16); background: rgb(12 13 18 / 0.75); backdrop-filter: blur(14px); transition: border-color 0.3s; }
+  .ask:focus-within { border-color: rgb(123 140 255 / 0.7); }
+  .ask input { flex: 1; min-width: 0; background: none; border: 0; outline: 0; color: #fff; font: 400 1rem var(--font-body); padding: 0.75rem 0; }
+  .ask input::placeholder { color: rgb(230 233 245 / 0.45); }
+  .ask button { flex: none; width: 46px; height: 46px; border-radius: 50%; display: grid; place-items: center; border: 1px solid rgb(255 255 255 / 0.2); background: rgb(255 255 255 / 0.03); color: #fff; cursor: pointer; transition: background 0.3s, box-shadow 0.3s; }
+  .ask button svg { width: 19px; }
+  .ask button:hover { background: rgb(255 255 255 / 0.1); }
+  .ask__send { background: var(--accent) !important; border-color: var(--accent) !important; color: #070814 !important; }
+  .ask__mic.is-on { box-shadow: 0 0 0 4px rgb(123 140 255 / 0.35); border-color: var(--accent); }
+  .dock__hint { margin: -0.2rem 0 0; font-size: 0.75rem; color: rgb(230 233 245 / 0.45); }
+
+  .chat { width: 100%; max-height: 38vh; overflow: auto; padding: 0.2rem; mask-image: linear-gradient(to bottom, transparent, #000 2.5rem); }
+  .chat__log { display: flex; flex-direction: column; gap: 0.7rem; padding-top: 2rem; }
+  .chat__log :global(.msg) { max-width: 88%; padding: 0.7rem 1rem; border-radius: 18px; font-size: 0.95rem; line-height: 1.5; white-space: pre-wrap; }
+  .chat__log :global(.msg--user) { align-self: flex-end; background: rgb(123 140 255 / 0.22); border: 1px solid rgb(123 140 255 / 0.35); }
+  .chat__log :global(.msg--ai) { align-self: flex-start; background: rgb(14 15 21 / 0.85); border: 1px solid rgb(255 255 255 / 0.1); }
+  .chat__log :global(.msg--ai.is-typing::after) { content: '▍'; animation: blink 1s steps(2) infinite; color: var(--accent); }
+  @keyframes blink { 50% { opacity: 0; } }
+
+  /* ---- panel ---- */
+  .panel { position: absolute; top: 0; right: 0; bottom: 0; width: min(36rem, 44vw); overflow-y: auto; padding: 6.5rem 3rem 4rem; z-index: 3; background: linear-gradient(to right, transparent, rgb(0 0 0 / 0.78) 14%); transition: opacity 0.6s var(--ease), translate 0.6s var(--ease); }
+  .panel[hidden] { display: block; opacity: 0; translate: 2rem 0; pointer-events: none; }
+  .panel__back { position: fixed; left: 2rem; top: 5.2rem; background: none; border: 0; color: rgb(230 233 245 / 0.7); font-size: 0.88rem; cursor: pointer; padding: 0.3rem; }
+  .panel__back:hover { color: #fff; }
+  .panel h2 { font: 600 clamp(2.2rem, 1.6rem + 2vw, 3.4rem)/1.02 var(--font-display); letter-spacing: -0.035em; color: #fff; margin: 0 0 1rem; }
+  .panel__kicker { font: 400 0.75rem var(--font-mono); letter-spacing: 0.08em; text-transform: uppercase; color: rgb(230 233 245 / 0.55); margin: 0 0 0.9rem; }
+  .panel__lede { font-size: 1.12rem; line-height: 1.55; color: rgb(230 233 245 / 0.78); margin: 0 0 1.8rem; }
+  .stat { display: grid; gap: 0.2rem; margin: 0 0 1.6rem; }
+  .stat strong { font: 600 clamp(2.4rem, 1.8rem + 2vw, 3.6rem)/1 var(--font-display); letter-spacing: -0.035em; color: #fff; }
+  .stat span { font-size: 0.85rem; color: rgb(230 233 245 / 0.6); }
+  .panel__body { margin-top: 2.2rem; color: rgb(230 233 245 / 0.82); font-size: 0.98rem; line-height: 1.65; }
+  .panel__body a { color: #fff; }
+  .planets { list-style: none; margin: 0; padding: 0; display: grid; }
+  .planets li { display: grid; gap: 0.15rem; padding: 0.95rem 0; border-top: 1px solid rgb(255 255 255 / 0.08); }
+  .planets b { color: #fff; font-weight: 600; }
+  .planets b a { text-decoration: none; }
+  .planets b a:hover { color: var(--accent-2); }
+  .planets span { color: rgb(230 233 245 / 0.7); font-size: 0.93rem; }
+  .facts { list-style: none; padding: 0; margin: 1.2rem 0; display: grid; gap: 0.4rem; }
+  .facts b { color: #fff; font-family: var(--font-display); }
+  .quotes figure { margin: 0 0 1.6rem; }
+  .quotes blockquote { margin: 0 0 0.5rem; color: #fff; font-size: 1rem; line-height: 1.6; }
+  .quotes figcaption { font-size: 0.85rem; color: rgb(230 233 245 / 0.6); }
+  .more { display: inline-block; margin-top: 1.4rem; font-weight: 500; text-decoration: none; color: var(--accent-2) !important; }
+  .more:hover { text-decoration: underline; }
+
+  .toast { position: absolute; top: 4.6rem; left: 50%; translate: -50% 0; z-index: 5; margin: 0; padding: 0.6rem 1rem; border-radius: 999px; font-size: 0.85rem; background: rgb(255 179 122 / 0.14); border: 1px solid rgb(255 179 122 / 0.45); color: #ffd7b8; }
+
+  @media (max-width: 760px) {
+    .topbar { padding: 1.1rem 1.1rem; gap: 1rem; }
+    .progress { top: 3.6rem; }
+    .progress__text { display: none; }
+    .dock { bottom: 1rem; }
+    .xp.has-panel .dock { opacity: 0; pointer-events: none; }
+    .panel { top: auto; left: 0; width: 100%; max-height: 62vh; padding: 2.2rem 1.4rem 3rem; border-radius: 22px 22px 0 0; background: rgb(6 7 10 / 0.94); border-top: 1px solid rgb(255 255 255 / 0.1); }
+    .panel[hidden] { translate: 0 2rem; }
+    .panel__back { position: static; margin-bottom: 1rem; }
+    .nlabel { font-size: 0.75rem; }
+    .gate { padding-bottom: 5vh; }
+  }
+
+  /* ---- list fallback ---- */
+  .fallback { display: none; padding: 6rem 0; }
+  :global(html:not(.js)) .fallback, :global(html.no-xp) .fallback { display: block; }
+  .fallback h1 { font: 300 var(--step-4)/1.05 var(--font-body); letter-spacing: -0.035em; margin: 0.6rem 0 1rem; }
+  .fallback ol { list-style: none; padding: 0; margin: 3rem 0 0; border-top: 1px solid var(--line); }
+  .fallback a { display: flex; justify-content: space-between; gap: 1rem; flex-wrap: wrap; padding: 1.2rem 0; border-bottom: 1px solid var(--line); text-decoration: none; }
+  .fallback b { color: var(--ink); font-family: var(--font-display); font-size: var(--step-1); font-weight: 500; }
+  .fallback span { color: var(--ink-3); }
+</style>
+
+<script>
+  import { initExperience } from '../components/experience/app';
+  initExperience();
+</script>

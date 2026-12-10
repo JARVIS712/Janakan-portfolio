@@ -1,0 +1,137 @@
+---
+import Base from '../../layouts/Base.astro';
+import CTA from '../../components/CTA.astro';
+import { render } from 'astro:content';
+import { getCompanies, period, formatYM, kindLabel, type Company } from '../../lib/companies';
+
+export async function getStaticPaths() {
+  const all = await getCompanies();
+  return all.map((c, i) => ({ params: { slug: c.id }, props: { company: c, next: all[(i + 1) % all.length] } }));
+}
+interface Props { company: Company; next: Company; }
+const { company: c, next } = Astro.props;
+const { Content } = await render(c);
+const d = c.data;
+const facts = [
+  ['Role', d.role],
+  ['Years', period(c)],
+  ['Status', d.status],
+  ['Industry', d.industry],
+  ['Location', d.location],
+  ...(d.cofounders.length ? [['Co-founders', d.cofounders.join(', ')]] : []),
+].filter(([, v]) => v);
+const milestones = d.milestones;
+---
+<Base title={d.name} description={`${d.role} at ${d.name}. ${d.tagline}`}>
+  <article style={`--c:${d.starColor}`}>
+    <header class="chero">
+      <div class="chero__glow" aria-hidden="true"></div>
+      <div class="wrap">
+        <nav class="label crumbs" aria-label="Breadcrumb"><a href="/">Galaxy</a> / <a href="/companies/">Companies</a> / <span>{d.name}</span></nav>
+        <span class="label"><span class="dot" style="color:var(--c)"></span>{d.core ? 'Core' : kindLabel[d.kind]}</span>
+        <h1>{d.name}</h1>
+        <p class="lead">{d.tagline}</p>
+        {d.website && <a class="btn" href={d.website} target="_blank" rel="noopener">Visit {new URL(d.website).hostname.replace('www.', '')} ↗</a>}
+      </div>
+    </header>
+
+    <div class="wrap">
+      <dl class="facts glass">
+        {facts.map(([k, v]) => <div><dt class="label">{k}</dt><dd>{v}</dd></div>)}
+      </dl>
+
+      {d.metrics.length > 0 && (
+        <section class="metrics" aria-label="Results">
+          {d.metrics.map((m) => <div class="reveal"><strong>{m.value}</strong><span>{m.label}</span></div>)}
+        </section>
+      )}
+
+      <div class="body">
+        <section class="story">
+          <span class="label">The story</span>
+          <div class="prose"><Content /></div>
+        </section>
+
+        {d.planets.length > 0 && (
+          <section class="planets">
+            <span class="label">What I built: the planets in this system</span>
+            <ol>
+              {d.planets.map((p, i) => (
+                <li class="reveal">
+                  <span class="planet" aria-hidden="true" style={`--i:${i}`}></span>
+                  <div><h3>{p.area}</h3><p class="muted">{p.summary}</p></div>
+                </li>
+              ))}
+            </ol>
+          </section>
+        )}
+
+        {d.products.length > 0 && (
+          <section class="products">
+            <span class="label">Products</span>
+            <div class="pgrid">
+              {d.products.map((p) => (
+                <div class="glass">
+                  <h3>{p.url ? <a href={p.url} target="_blank" rel="noopener">{p.name} ↗</a> : p.name}</h3>
+                  <p class="muted">{p.summary.startsWith('TODO') ? 'Details coming soon.' : p.summary}</p>
+                </div>
+              ))}
+            </div>
+          </section>
+        )}
+
+        {milestones.length > 0 && (
+          <section class="milestones">
+            <span class="label">Milestones</span>
+            <ol>
+              {milestones.map((m) => <li><span class="label">{m.date ? formatYM(m.date) : '·'}</span><span>{m.text}</span></li>)}
+            </ol>
+          </section>
+        )}
+      </div>
+
+      <a class="next glass" href={`/companies/${next.id}/`} style={`--n:${next.data.starColor}`}>
+        <span class="label">Next star system</span>
+        <span class="next__name">{next.data.name} →</span>
+      </a>
+    </div>
+  </article>
+  <CTA />
+</Base>
+
+<style>
+  .chero { position: relative; padding-block: 5rem 3rem; overflow: hidden; }
+  .chero__glow { position: absolute; right: -10vw; top: -25vw; width: 60vw; aspect-ratio: 1; border-radius: 50%; background: radial-gradient(circle, color-mix(in srgb, var(--c) 45%, transparent), transparent 65%); opacity: 0.45; pointer-events: none; }
+  .crumbs { display: block; margin-bottom: 2.5rem; }
+  .crumbs a { text-decoration: none; color: var(--ink-3); }
+  .crumbs a:hover { color: var(--ink); }
+  .chero h1 { margin-top: 0.6rem; }
+  .chero .lead { margin-bottom: 2rem; }
+
+  .facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 1.2rem; padding: 1.5rem 1.8rem; margin: 0 0 3rem; }
+  .facts dd { margin: 0.3rem 0 0; color: var(--ink); font-size: 0.95rem; text-transform: none; }
+  .facts div:nth-child(3) dd { text-transform: capitalize; }
+
+  .metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1.2rem; margin-bottom: 4rem; }
+  .metrics div { border-top: 1px solid var(--c); padding-top: 1rem; display: grid; gap: 0.3rem; }
+  .metrics strong { font-family: var(--font-display); font-size: var(--step-3); color: var(--ink); line-height: 1.05; font-weight: 600; }
+  .metrics span { color: var(--ink-3); font-size: 0.9rem; }
+
+  .body { display: grid; gap: 4rem; max-width: 52rem; }
+  .prose { margin-top: 1rem; font-size: 1.08rem; color: var(--ink-2); }
+  .prose :global(strong) { color: var(--ink); }
+  .planets ol, .milestones ol { list-style: none; padding: 0; margin: 1.2rem 0 0; }
+  .planets li { display: grid; grid-template-columns: 2.5rem 1fr; gap: 1rem; padding: 1.2rem 0; border-bottom: 1px solid var(--line); }
+  .planets h3 { margin-bottom: 0.3rem; }
+  .planets p { margin: 0; }
+  .planet { width: 18px; height: 18px; margin-top: 0.35rem; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #fff, var(--c) 45%, color-mix(in srgb, var(--c) 30%, #000) 100%); box-shadow: 0 0 0 6px rgb(255 255 255 / 0.03), 0 0 0 7px var(--line); }
+  .pgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 1rem; margin-top: 1.2rem; }
+  .pgrid > div { padding: 1.3rem; }
+  .pgrid a { text-decoration: none; }
+  .pgrid p { margin: 0; font-size: 0.93rem; }
+  .milestones li { display: grid; grid-template-columns: 7rem 1fr; gap: 1rem; padding: 0.8rem 0; border-bottom: 1px dashed var(--line); color: var(--ink); }
+
+  .next { display: grid; gap: 0.4rem; margin-top: 5rem; padding: 2rem; text-decoration: none; transition: border-color 0.3s; }
+  .next:hover { border-color: var(--n); }
+  .next__name { font-family: var(--font-display); font-size: var(--step-2); color: var(--ink); }
+</style>

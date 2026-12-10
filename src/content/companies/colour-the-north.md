@@ -1,11 +1,10 @@
 ---
 name: "Colour The North"
-slug: "colour-the-north"
 kind: "community"
 tagline: "Public art project to revitalise Jaffna city"
 role: "Project Lead"
-start: 2019-01
-end: 2019-12
+start: "2019-01"
+end: "2019-12"
 status: "past"
 industry: "Community"
 location: "Jaffna, Sri Lanka"

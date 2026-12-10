@@ -1,4 +1,19 @@
-# janakan.xyz: Build Plan (v2)
+# janakan.xyz: Build Plan (v3)
+
+> **Status (Dec 2026):** Home page rebuilt to follow kerago.co's flow closely: a gate with a particle cloud, a short story told with particles and captions, a 3D constellation to explore, side panels when you focus a star, and an "Ask" AI chat with a mic. The content is Janakan's own: companies, story lines, logo and copy. Kerago's text, logo and code are not reused.
+> The inner pages (companies, about, now, perks, contact, privacy) are live in Astro.
+> **Next:** portraits and logos, then the particle face in the intro (see §8), deploy to Cloudflare Pages, and add the API key.
+
+## 8. Portrait photos needed
+Kerago's intro forms the founder's face out of particles. We'll do the same once photos arrive:
+1. **Face, straight on, neutral background.** Shoulders up, even light, no harsh shadows. This becomes the particle face in the intro.
+2. **Three-quarter angle, slight smile.** For the About page and the core star's panel.
+3. **At work.** Presenting at a whiteboard, or leading a meeting with the WAD team. Used in panels, like Kerago's.
+4. **Casual, outdoors in Colombo or Jaffna.** For Now / About.
+5. **Optional: with your co-founder.** For the AAMA panel.
+
+High resolution (at least 2000px), JPG or PNG. A dark or plain background is best for #1.
+
 
 **What the site is:** the personal site of Janakan, a founder. It is tied to his company and shows his **founder and startup-building skills**.
 **What it shows:** **companies, not projects.** For every company: what Janakan built, the decisions he made and the results.

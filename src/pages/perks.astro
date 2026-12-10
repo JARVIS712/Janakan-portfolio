@@ -1,0 +1,37 @@
+---
+import Base from '../layouts/Base.astro';
+import CTA from '../components/CTA.astro';
+import { getCollection } from 'astro:content';
+const perks = await getCollection('perks');
+---
+<Base title="Perks" description="Tools I use, with referral discounts and benefits for the community.">
+  <section class="section">
+    <div class="wrap">
+      <span class="label">Giving back</span>
+      <h1>Perks.</h1>
+      <p class="lead">Tools I actually use to build companies. Signing up through these links gets you a discount or a bonus where one is offered, and supports the work I do for the community.</p>
+      <div class="grid">
+        {perks.map((p) => (
+          <a class="perk glass reveal" href={p.data.url} target="_blank" rel="noopener sponsored">
+            <span class="label">{p.data.category}</span>
+            <h2>{p.data.name} <span aria-hidden="true">↗</span></h2>
+            <p class="muted">{p.data.benefit}</p>
+            {p.data.note && <p class="perk__note">{p.data.note}</p>}
+          </a>
+        ))}
+      </div>
+      <p class="disclosure muted">These are referral or affiliate links. I may receive a reward when you sign up, at no extra cost to you.</p>
+    </div>
+  </section>
+  <CTA title="Have a tool our community should know about?" text="If you run a product that founders and designers in South Asia would benefit from, let's set up a perk." />
+</Base>
+<style>
+  h1 { margin-top: 0.6rem; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 1.2rem; margin-top: 3.5rem; }
+  .perk { padding: 1.6rem; text-decoration: none; display: grid; gap: 0.4rem; align-content: start; transition: border-color 0.3s var(--ease), transform 0.3s var(--ease); }
+  .perk:hover { border-color: var(--core); transform: translateY(-3px); }
+  .perk h2 { font-size: var(--step-1); margin: 0.6rem 0 0; }
+  .perk p { margin: 0; font-size: 0.95rem; }
+  .perk__note { color: var(--core); font-size: 0.85rem !important; }
+  .disclosure { margin-top: 2.5rem; font-size: 0.85rem; }
+</style>

@@ -1,0 +1,13 @@
+---
+interface Props { label: string; title: string; lead?: string; }
+const { label, title, lead } = Astro.props;
+---
+<header class="shead reveal">
+  <span class="label">{label}</span>
+  <h2>{title}</h2>
+  {lead && <p class="lead">{lead}</p>}
+</header>
+<style>
+  .shead { margin-bottom: clamp(2rem, 5vw, 3.5rem); max-width: 60ch; }
+  .shead h2 { margin-top: 0.6rem; }
+</style>

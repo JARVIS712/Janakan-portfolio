@@ -1,0 +1,28 @@
+---
+import Base from '../layouts/Base.astro';
+import site from '../data/site.json';
+---
+<Base title="Privacy" description="How janakan.xyz handles your data.">
+  <section class="section">
+    <div class="wrap prose">
+      <span class="label">Privacy</span>
+      <h1>Privacy, in plain words.</h1>
+      <h2>No cookies</h2>
+      <p>This site sets no cookies. Visitor numbers come from Cloudflare Web Analytics, which doesn't use cookies or track you across sites.</p>
+      <h2>What your browser remembers</h2>
+      <p>Your browser's local storage remembers that you've seen the intro story, so it isn't forced on you twice. Which companies you've visited is kept for this tab only. Nothing leaves your device.</p>
+      <h2>The AI chat</h2>
+      <p>When you ask a question, your conversation in that tab is sent to Anthropic's Claude API so it can answer, using only what's published on this site. This site doesn't store your conversation. Anthropic handles API data under its own commercial terms.</p>
+      <h2>Referral links</h2>
+      <p>Links on the Perks page are referral or affiliate links. The provider may know you came from here.</p>
+      <h2>Questions</h2>
+      <p>Email <a href={`mailto:${site.email}`}>{site.email}</a>.</p>
+    </div>
+  </section>
+</Base>
+<style>
+  .prose { max-width: 44rem; }
+  h1 { margin: 0.6rem 0 2rem; font-size: var(--step-3); }
+  h2 { font-size: var(--step-1); margin-top: 2rem; }
+  a { color: var(--ink); }
+</style>

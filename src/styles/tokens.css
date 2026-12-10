@@ -1,0 +1,46 @@
+:root {
+  /* Space */
+  --space-0: #000000;
+  --space-1: #040507;
+  --space-2: #0b0d14;
+  --space-3: #141a2e;
+
+  /* Starlight */
+  --ink: #f5f1e8;
+  --ink-2: #c9cde0;
+  --ink-3: #8a90a8;
+  --ink-4: #565c75;
+  --line: rgb(220 230 255 / 0.12);
+  --line-2: rgb(220 230 255 / 0.22);
+
+  /* Galaxy accents */
+  --core: #ffc870;
+  --nebula: #7b5cff;
+  --hydrogen: #ff5c8a;
+  --ion: #4fc3f7;
+
+  --accent: #7b8cff;
+  --accent-2: #a3afff;
+
+  /* Glass */
+  --glass: rgb(14 15 22 / 0.55);
+  --glass-strong: rgb(10 11 16 / 0.86);
+
+  /* Type */
+  --font-display: 'Space Grotesk Variable', system-ui, sans-serif;
+  --font-body: 'Inter Variable', system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+
+  --step--1: clamp(0.8rem, 0.78rem + 0.1vw, 0.875rem);
+  --step-0: clamp(1rem, 0.96rem + 0.2vw, 1.125rem);
+  --step-1: clamp(1.25rem, 1.15rem + 0.5vw, 1.5rem);
+  --step-2: clamp(1.6rem, 1.4rem + 1vw, 2.2rem);
+  --step-3: clamp(2.1rem, 1.7rem + 2vw, 3.4rem);
+  --step-4: clamp(2.8rem, 2rem + 4vw, 5.6rem);
+
+  --radius: 14px;
+  --radius-lg: 22px;
+  --max: 1200px;
+  --gutter: clamp(1.25rem, 4vw, 3rem);
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+}

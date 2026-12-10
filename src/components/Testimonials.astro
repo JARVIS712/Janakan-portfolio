@@ -1,0 +1,23 @@
+---
+import { getCollection } from 'astro:content';
+const items = await getCollection('testimonials');
+---
+<div class="tgrid">
+  {items.map((t) => (
+    <figure class="glass reveal">
+      <blockquote><p>“{t.body?.trim()}”</p></blockquote>
+      <figcaption>
+        <span class="avatar" aria-hidden="true">{t.data.name.split(' ').map((p) => p[0]).join('').slice(0, 2)}</span>
+        <span><strong>{t.data.name}</strong><br /><span class="label">{t.data.title}</span></span>
+      </figcaption>
+    </figure>
+  ))}
+</div>
+<style>
+  .tgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 1.2rem; }
+  figure { margin: 0; padding: 1.8rem; display: flex; flex-direction: column; justify-content: space-between; gap: 1.5rem; }
+  blockquote { margin: 0; color: var(--ink); font-size: 1.02rem; line-height: 1.6; }
+  blockquote p { margin: 0; }
+  figcaption { display: flex; align-items: center; gap: 0.9rem; font-size: 0.95rem; color: var(--ink); }
+  .avatar { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; font-family: var(--font-mono); font-size: 0.75rem; border: 1px solid var(--line-2); background: radial-gradient(circle at 30% 30%, rgb(123 92 255 / 0.35), transparent 70%); }
+</style>

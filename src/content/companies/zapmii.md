@@ -1,11 +1,10 @@
 ---
 name: "Zapmii"
-slug: "zapmii"
 kind: "career"
 tagline: "Where I started: intern to consultant"
 role: "UI/UX Consultant"
-start: 2021-06
-end: 2023-07
+start: "2021-06"
+end: "2023-07"
 status: "past"
 industry: "Software"
 location: "Colombo, Sri Lanka"

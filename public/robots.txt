@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://janakan.xyz/sitemap-index.xml

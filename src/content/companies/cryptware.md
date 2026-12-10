@@ -1,11 +1,10 @@
 ---
 name: "Cryptware Tech International"
-slug: "cryptware"
 kind: "career"
 tagline: "Blockchain products, including YZ Pay"
 role: "Product Manager (UX)"
-start: 2023-07
-end: 2024-03
+start: "2023-07"
+end: "2024-03"
 status: "past"
 industry: "Fintech / DeFi"
 location: "Colombo, Sri Lanka"

@@ -1,35 +1,34 @@
 ---
 name: "AAMA, Aadhi Media Agency"
-slug: "aama"
 kind: "venture"
-tagline: "Media and analytics company, home of AAMA News"
-role: "Owner"
-start: TODO
+tagline: "Media and political company, with an IT arm: AADS, Aadhi Digital Services"
+role: "Co-founder"
+cofounders: ["Janakan Sivagnanam"]
+start: null
 end: null
 status: "active"
-industry: "Media & analytics"
+industry: "Media, politics & digital services"
 location: "Sri Lanka"
 website: "https://www.aama.lk"
 starColor: "#FF5C8A"
 magnitude: 4
-skills: ["0→1", "operations", "AI workflows", "media"]
+skills: ["0→1", "operations", "AI automation", "media", "Zoho"]
 planets:
-  - area: "Company"
-    summary: "Run a media and analytics company, including its news product, AAMA News."
-  - area: "Product"
-    summary: "Building a daily bilingual news summary workflow with coverage targets across Sri Lanka, India, World and Canada."
+  - area: "Media"
+    summary: "AAMA News, a news product with a daily bilingual news summary workflow covering Sri Lanka, India, World and Canada."
+  - area: "AADS, Aadhi Digital Services"
+    summary: "Our IT arm: IT support, business solutions, Zoho ERP implementation and AI automations."
   - area: "Operations"
-    summary: "Planning the launch phases and operating setup, including a work breakdown structure and network diagram."
-metrics: []   # TODO: readers, stories per day, team size…
+    summary: "Planned launch phases and the operating setup, including a work breakdown structure and network diagram."
+metrics: []
 milestones:
-  - { date: TODO, text: "Founded" }
+  - { date: null, text: "Co-founded AAMA with Janakan Sivagnanam" }
+  - { date: null, text: "Launched AADS, Aadhi Digital Services" }
 featured: true
+todo:
+  - "Founding year"
+  - "Any numbers: clients, readers, team size, Zoho implementations"
+  - "Is 'media and political company' the wording you want public?"
 ---
 
-<!-- DRAFT from CV. Rewrite in your own voice. -->
-
-**Why I started it.** TODO
-
-**What I'm building.** TODO
-
-**What I learned.** TODO
+I co-founded AAMA with Janakan Sivagnanam. It is a media and political company, and it runs an IT arm, AADS (Aadhi Digital Services). AADS provides IT support, business solutions, Zoho ERP implementation and AI automations.
