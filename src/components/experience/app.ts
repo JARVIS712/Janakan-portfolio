@@ -5,10 +5,19 @@ type Msg = { role: 'user' | 'assistant'; content: string };
 const SEEN_KEY = 'jx:seen-story';
 const VISITED_KEY = 'jx:visited';
 
-/** Soft ambient pad + a small chime, synthesised so there are no audio files. */
+type Voice = { src: string; segments: [number, number][] };
+
+const PAD = 0.22;
+const PAD_UNDER_VOICE = 0.1;
+
+/** Soft ambient pad and a small chime, synthesised in the browser, plus the recorded narration. */
 class Ambience {
   private ctx?: AudioContext;
   private master?: GainNode;
+  private voiceBytes?: Promise<ArrayBuffer | null>;
+  private voiceDecoded?: Promise<void>;
+  private voice: AudioBuffer | null = null;
+  private line?: AudioBufferSourceNode;
   on = false;
 
   start() {
@@ -35,15 +44,24 @@ class Ambience {
         o.connect(g).connect(filter);
         o.start(); lfo.start();
       }
+      this.decodeVoice();
     }
     void this.ctx.resume();
-    this.master!.gain.setTargetAtTime(0.22, this.ctx.currentTime, 1.2);
+    this.padTo(PAD, 1.2);
     this.on = true;
   }
 
   stop() {
-    if (this.ctx && this.master) this.master.gain.setTargetAtTime(0, this.ctx.currentTime, 0.4);
+    this.hush();
+    this.padTo(0, 0.4);
     this.on = false;
+  }
+
+  private padTo(level: number, time: number, at = 0) {
+    if (!this.ctx || !this.master) return;
+    const t = this.ctx.currentTime + at;
+    if (!at) this.master.gain.cancelScheduledValues(t);
+    this.master.gain.setTargetAtTime(level, t, time);
   }
 
   chime() {
@@ -58,6 +76,53 @@ class Ambience {
     o.connect(g).connect(this.ctx.destination);
     o.start();
     o.stop(this.ctx.currentTime + 2);
+  }
+
+  /** Starts downloading the narration, so it is ready when the story starts. */
+  loadVoice(src: string) {
+    this.voiceBytes ??= fetch(src).then((r) => (r.ok ? r.arrayBuffer() : null)).catch(() => null);
+    this.decodeVoice();
+  }
+
+  private decodeVoice() {
+    if (!this.ctx || !this.voiceBytes || this.voiceDecoded) return;
+    const ctx = this.ctx;
+    this.voiceDecoded = this.voiceBytes
+      .then((bytes) => (bytes ? ctx.decodeAudioData(bytes) : null))
+      .catch(() => null)
+      .then((buffer) => { this.voice = buffer; });
+  }
+
+  /** Waits for the narration to be decoded, for at most `ms`. */
+  voiceReady(ms: number): Promise<void> {
+    if (!this.voiceDecoded || this.voice) return Promise.resolve();
+    return Promise.race([this.voiceDecoded, new Promise<void>((done) => setTimeout(done, ms))]);
+  }
+
+  /** Says one line of the narration after `delay` seconds. Returns how long the line is, or 0 if it can't play. */
+  say(from: number, to: number, delay: number): number {
+    if (!this.on || !this.ctx || !this.voice) return 0;
+    this.hush();
+    const length = Math.max(0, Math.min(to, this.voice.duration) - from);
+    const line = this.ctx.createBufferSource();
+    line.buffer = this.voice;
+    line.connect(this.ctx.destination);
+    line.start(this.ctx.currentTime + delay, from, length);
+    line.onended = () => { if (this.line === line) this.line = undefined; };
+    this.line = line;
+    // the pad steps back while the voice speaks
+    this.padTo(PAD_UNDER_VOICE, 0.25);
+    this.padTo(PAD, 0.9, delay + length);
+    return length;
+  }
+
+  /** Stops the line being said, if any. */
+  hush() {
+    if (!this.line) return;
+    this.line.onended = null;
+    try { this.line.stop(); } catch { /* not started yet */ }
+    this.line = undefined;
+    if (this.on) this.padTo(PAD, 0.6);
   }
 }
 
@@ -76,6 +141,7 @@ export function initExperience() {
   const story: StoryStep[] = JSON.parse(root.dataset.story!);
   const tourIds: string[] = JSON.parse(root.dataset.tour!);
   const founders: string[] = JSON.parse(root.dataset.founders!);
+  const voice: Voice | null = root.dataset.voice ? JSON.parse(root.dataset.voice) : null;
 
   const scene = new GalaxyScene($<HTMLCanvasElement>('.xp__canvas'), $('.xp__labels'), $('.xp__plabels'), defs);
   const audio = new Ambience();
@@ -102,6 +168,7 @@ export function initExperience() {
   scene.gate();
   // build the face and the brain while the visitor reads the gate
   setTimeout(() => void scene.prepare(), 300);
+  if (voice) setTimeout(() => audio.loadVoice(voice.src), 1200);
   if (localStorage.getItem(SEEN_KEY)) $('[data-enter]').lastChild!.textContent = ' Watch the story again';
 
   function setSound(on: boolean) {
@@ -109,20 +176,33 @@ export function initExperience() {
     soundBtn.setAttribute('aria-pressed', String(on));
   }
 
-  function playStory() {
+  let storyRun = 0;
+
+  async function playStory() {
+    const run = ++storyRun;
     storyRunning = true;
+    clearTimeout(storyTimer);
     gate.classList.add('is-gone');
     storyLayer.hidden = false;
     root.classList.remove('is-explore');
+    if (voice && audio.on) {
+      audio.loadVoice(voice.src);
+      await audio.voiceReady(2000);
+      if (run !== storyRun || !storyRunning) return;
+    }
     let i = 0;
     const step = () => {
-      if (!storyRunning) return;
+      if (!storyRunning || run !== storyRun) return;
       if (i >= story.length) return enterExplore();
-      const s = story[i++];
+      const at = i++;
+      const s = story[at];
       caption.classList.remove('is-in');
       setTimeout(() => { caption.textContent = s.text; caption.classList.add('is-in'); }, 350);
       scene.applyStep(s);
-      storyTimer = window.setTimeout(step, s.ms);
+      // the line starts with its caption, and the step lasts until it has been said
+      const line = voice?.segments[at];
+      const said = line ? audio.say(line[0], line[1], 0.35) : 0;
+      storyTimer = window.setTimeout(step, said ? Math.max(s.ms, 350 + said * 1000 + 450) : s.ms);
     };
     step();
   }
@@ -130,6 +210,7 @@ export function initExperience() {
   function enterExplore() {
     storyRunning = false;
     clearTimeout(storyTimer);
+    audio.hush();
     localStorage.setItem(SEEN_KEY, '1');
     gate.classList.add('is-gone');
     storyLayer.hidden = true;
@@ -206,7 +287,7 @@ export function initExperience() {
   // ?debug: let automated checks drive the story without waiting on a slow GPU
   if (new URLSearchParams(location.search).has('debug')) {
     scene.maxDt = 1;
-    Object.assign(window, { __xp: { scene, story, open, close, enterExplore, playStory } });
+    Object.assign(window, { __xp: { scene, story, voice, audio, open, close, enterExplore, playStory } });
   }
   $('[data-back]').addEventListener('click', () => { stopTour(); close(); });
   addEventListener('keydown', (e) => { if (e.key === 'Escape') { stopTour(); close(); } });

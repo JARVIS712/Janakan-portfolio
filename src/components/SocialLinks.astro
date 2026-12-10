@@ -1,0 +1,32 @@
+---
+import site from '../data/site.json';
+interface Props { variant?: 'icons' | 'text'; class?: string; }
+const { variant = 'text', class: cls } = Astro.props;
+const links = [
+  { name: 'LinkedIn', href: site.social.linkedin },
+  { name: 'Instagram', href: site.social.instagram },
+];
+---
+<ul class:list={['social-links', `social-links--${variant}`, cls]}>
+  {links.map((l) => (
+    <li>
+      <a href={l.href} target="_blank" rel="me noopener" aria-label={variant === 'icons' ? `${l.name} (opens in a new tab)` : undefined}>
+        {l.name === 'LinkedIn' ? (
+          <svg viewBox="0 0 20 20" aria-hidden="true"><rect x="2.5" y="2.5" width="15" height="15" rx="3.2" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M6.6 8.7v4.9M9.6 13.6V8.7M9.6 11c0-1.4.9-2.3 2.1-2.3s2.1.9 2.1 2.3v2.6" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/><circle cx="6.6" cy="6.3" r="0.95" fill="currentColor"/></svg>
+        ) : (
+          <svg viewBox="0 0 20 20" aria-hidden="true"><rect x="2.5" y="2.5" width="15" height="15" rx="4.6" fill="none" stroke="currentColor" stroke-width="1.4"/><circle cx="10" cy="10" r="3.4" fill="none" stroke="currentColor" stroke-width="1.4"/><circle cx="14.4" cy="5.7" r="0.95" fill="currentColor"/></svg>
+        )}
+        {variant === 'text' && <span>{l.name}</span>}
+      </a>
+    </li>
+  ))}
+</ul>
+<style>
+  .social-links { list-style: none; padding: 0; margin: 0; display: flex; align-items: center; gap: 1.1rem; flex-wrap: wrap; }
+  .social-links a { display: inline-flex; align-items: center; gap: 0.45rem; color: rgb(230 233 245 / 0.72); text-decoration: none; transition: color 0.2s; }
+  .social-links a:hover, .social-links a:focus-visible { color: #fff; }
+  .social-links svg { width: 18px; height: 18px; flex: none; }
+  .social-links--icons { gap: 0.2rem; }
+  .social-links--icons a { width: 34px; height: 34px; justify-content: center; }
+  .social-links--text a { font-weight: 500; }
+</style>

@@ -12,7 +12,8 @@ Everything lives in Git:
 | Testimonials | `src/content/testimonials/*.md` |
 | Perks / referral links | `src/data/perks.json` (add an object to add a perk) |
 | Headline, Now, numbers, contact, skills | `src/data/site.json` |
-| Where each star sits in the galaxy, intro story lines | `src/pages/index.astro` (top of the file) |
+| Where each star sits in the galaxy | `src/pages/index.astro` (top of the file) |
+| Intro story captions | `src/data/story.json` (then record the narration again, see below) |
 
 Fields marked `todo:` in a company file list what's still missing. They are never shown on the site.
 
@@ -47,6 +48,8 @@ Custom domain: Workers & Pages → janakan-xyz → Settings → Domains & Routes
 - `src/components/experience/systems.ts`: the solar systems, the "Now" nebula and the "You" spaceship.
 - `src/scripts/glass.ts`: the light and press bounce on the liquid-glass buttons.
 - `scripts/portrait-map.mjs`: turns `src/assets/photos/portrait-front.jpg` into `public/xp/portrait-map.jpg`, which the face in the intro is drawn from. Run `node scripts/portrait-map.mjs` after changing the photo.
+- `src/data/story.json`: the intro captions and what the galaxy does at each one.
+- `scripts/narration.mjs`: records the intro narration with ElevenLabs (voice `fvF64E5agC4lJBKa5hWW`) into `src/assets/voice/narration.mp3`, and saves where each caption's line starts and ends in `src/data/narration.json`. It needs `ELEVENLABS_API_KEY` in your environment or in `.env`. Run `node scripts/narration.mjs` after editing a caption: until you do, the story plays without the voice.
 - `src/components/experience/app.ts`: the gate, the story, the tour, progress, sound and chat.
 - `functions/api/chat.ts`: streams answers via Roar AI, grounded only in `/knowledge.json` (built from the content files).
 - Without WebGL or JavaScript, visitors get a plain list of everything instead.

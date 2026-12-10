@@ -8,6 +8,9 @@ import { Image } from 'astro:assets';
 import portrait from '../assets/photos/portrait.jpg';
 import atWork from '../assets/photos/at-work.jpg';
 import colombo from '../assets/photos/colombo.jpg';
+import SocialLinks from '../components/SocialLinks.astro';
+import storyData from '../data/story.json';
+import narration from '../data/narration.json';
 
 const companies = await getCompanies();
 const byId = Object.fromEntries(companies.map((c) => [c.id, c]));
@@ -35,20 +38,20 @@ const systems: SystemDef[] = [
 ];
 const founderIds = ['we-are-designers', 'aama', 'ravana-industries', 'paperly-academy'];
 
-const story: StoryStep[] = [
-  { text: 'Hi. I’m Janakan.', shape: 'point', cam: 'front', systems: 'hidden', ms: 3000 },
-  { text: 'I started as a designer in Colombo,', shape: 'swirl', cam: 'front', systems: 'hidden', ms: 3400 },
-  { text: 'drawing screens for other people’s companies.', shape: 'portrait', cam: 'front', systems: 'hidden', ms: 4400 },
-  { text: 'But my head was full of ideas…', shape: 'brain', cam: 'brain', systems: 'brain', ms: 4600 },
-  { text: '…so I started building companies.', shape: 'galaxy', cam: 'form', systems: 'galaxy', ms: 4200 },
-  { text: 'Media. Education. AI. A national design system.', shape: 'galaxy', cam: 'turn', systems: 'galaxy', labels: 'founders', ms: 3800 },
-  { text: 'Each one became a solar system in my galaxy.', shape: 'galaxy', cam: 'overview', systems: 'galaxy', labels: 'all', ms: 3600 },
-  { text: 'Let me show you around.', shape: 'galaxy', cam: 'overview', systems: 'galaxy', labels: 'all', ms: 2400 },
-];
+// The intro story. Captions live in src/data/story.json. The narration is recorded from them by
+// `node scripts/narration.mjs`, and plays only while every caption still matches its recording.
+const story = storyData as StoryStep[];
+const voiceUrl = Object.values(
+  import.meta.glob<string>('../assets/voice/narration.mp3', { query: '?url', import: 'default', eager: true }),
+)[0];
+const lines = (narration as { segments: { text: string; start: number; end: number }[] }).segments;
+const voice = voiceUrl && lines.length === story.length && lines.every((line, i) => line.text === story[i].text)
+  ? { src: voiceUrl, segments: lines.map((line) => [line.start, line.end]) }
+  : null;
 const tour = ['janakan', 'we-are-designers', 'aama', 'ravana-industries', 'paperly-academy', 'learned', 'testimonials', 'now'];
 ---
 <Base bare description={site.positioning.summary}>
-  <div class="xp" data-xp data-systems={JSON.stringify(systems)} data-story={JSON.stringify(story)} data-tour={JSON.stringify(tour)} data-founders={JSON.stringify(founderIds)}>
+  <div class="xp" data-xp data-systems={JSON.stringify(systems)} data-story={JSON.stringify(story)} data-voice={voice ? JSON.stringify(voice) : undefined} data-tour={JSON.stringify(tour)} data-founders={JSON.stringify(founderIds)}>
     <canvas class="xp__canvas" aria-hidden="true"></canvas>
 
     <!-- labels projected from 3D -->
@@ -71,6 +74,7 @@ const tour = ['janakan', 'we-are-designers', 'aama', 'ravana-industries', 'paper
         <span class="progress__text"><b data-visited>0</b> of {founderIds.length} companies</span>
       </div>
       <div class="topbar__right">
+        <SocialLinks variant="icons" class="topbar__social" />
         <button type="button" class="toplink" data-replay>Intro</button>
         <button type="button" class="sound" data-sound aria-pressed="false" aria-label="Sound">
           <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 8v4h3l4 3V5L6 8H3z" fill="currentColor"/><path class="wave" d="M13 7.5a3.5 3.5 0 0 1 0 5M15 5.5a6.5 6.5 0 0 1 0 9" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>
@@ -137,6 +141,7 @@ const tour = ['janakan', 'we-are-designers', 'aama', 'ravana-industries', 'paper
           </ul>
           <p class="muted">{site.positioning.secondary}</p>
           <a class="more" href="/about/">More about me →</a>
+          <SocialLinks class="panel__social" />
         </div>
       </article>
 
@@ -171,7 +176,7 @@ const tour = ['janakan', 'we-are-designers', 'aama', 'ravana-industries', 'paper
         <h2>Where I learned to build</h2>
         <p class="panel__lede">Five companies, five years. Fintech, B2B SaaS, government and e-commerce, from intern to product lead.</p>
         <p class="stat"><strong>10k</strong><span>users at launch for YZ Pay, at Cryptware</span></p>
-        <button type="button" class="pill pill--blue liquid liquid--tint" data-ask-about="Janakan's career before founding">Ask about the journey</button>
+        <button type="button" class="pill pill--blue liquid liquid--tint" data-ask-about="Janakan's career before founding">Ask about my career</button>
         <div class="panel__body">
           <ul class="planets">
             {career.map((c) => (
@@ -216,17 +221,17 @@ const tour = ['janakan', 'we-are-designers', 'aama', 'ravana-industries', 'paper
         <p class="panel__lede">Before any company, there was Colour The North: a public art project to bring colour back to Jaffna.</p>
         <p class="stat"><strong>LKR 1M</strong><span>raised through a social media campaign</span></p>
         <div class="panel__body">
-          <p>I led a team of painters and artists for weeks. It was the first time I led people and raised money for an idea. Everything since started there.</p>
+          <p>I led a team of painters and artists for weeks. It was the first time I led people and raised money for an idea.</p>
           <a class="more" href="/companies/colour-the-north/">Read more →</a>
         </div>
       </article>
 
       <article data-for="you" hidden>
         <h2>You are here.</h2>
-        <p class="panel__lede">Every star in this galaxy started as a conversation. Tell me what you’re building.</p>
+        <p class="panel__lede">Tell me what you’re building.</p>
         <div class="panel__body">
           <a class="pill pill--blue liquid liquid--tint" href={site.booking.url} target="_blank" rel="noopener">{site.booking.label}</a>
-          <p class="muted" style="margin-top:1rem">Or email <a href={`mailto:${site.email}`}>{site.email}</a></p>
+          <p class="muted" style="margin-top:1rem">Or email <a href={`mailto:${site.email}`}>{site.email}</a>, or message me on <a href={site.social.linkedin} target="_blank" rel="me noopener">LinkedIn</a> or <a href={site.social.instagram} target="_blank" rel="me noopener">Instagram</a>.</p>
         </div>
       </article>
     </aside>
@@ -303,6 +308,8 @@ const tour = ['janakan', 'we-are-designers', 'aama', 'ravana-industries', 'paper
   .lock { width: 13px; height: 13px; transition: color 0.4s; }
   .progress.is-done .lock { color: #ffb37a; }
   .topbar__right { margin-left: auto; display: flex; align-items: center; gap: 1.2rem; }
+  .topbar__right :global(.topbar__social) { margin-right: -0.4rem; }
+  .panel :global(.panel__social) { margin-top: 1.2rem; }
   .sound { width: 34px; height: 34px; display: grid; place-items: center; background: none; border: 0; color: rgb(230 233 245 / 0.7); cursor: pointer; }
   .sound svg { width: 18px; }
   .sound[aria-pressed='false'] .wave { opacity: 0.25; }
@@ -390,6 +397,9 @@ const tour = ['janakan', 'we-are-designers', 'aama', 'ravana-industries', 'paper
 
   @media (max-width: 760px) {
     .topbar { padding: 1.1rem 1.1rem; gap: 1rem; }
+    .topbar__right { gap: 0.5rem; }
+    .topbar__right :global(.topbar__social) { flex-wrap: nowrap; gap: 0; margin-right: 0; }
+    .topbar__right :global(.topbar__social a) { width: 30px; }
     .progress { top: 3.6rem; }
     .progress__text { display: none; }
     .dock { bottom: 1rem; }
@@ -400,6 +410,8 @@ const tour = ['janakan', 'we-are-designers', 'aama', 'ravana-industries', 'paper
     .nlabel { font-size: 0.75rem; }
     .gate { padding-bottom: 5vh; }
   }
+
+  @media (max-width: 370px) { .topbar__right :global(.topbar__social) { display: none; } }
 
   /* ---- list fallback ---- */
   .fallback { display: none; padding: 6rem 0; }

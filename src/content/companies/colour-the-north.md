@@ -21,4 +21,4 @@ metrics:
 featured: false
 ---
 
-The first light: the project where I first led a team and raised money for an idea.
+Colour The North was the first time I led a team and raised money for an idea.

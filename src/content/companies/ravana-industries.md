@@ -35,4 +35,4 @@ todo:
   - "Any numbers: students placed, leads, waitlist size"
 ---
 
-As COO of Ravana Industries, I came up with German.lk and Canadian.lk and built them. Both help Sri Lankans find a path to study and work abroad, and Ravana holds the IP for both. I also designed Vettri, a Tamil panchangam app, from scratch.
+As COO of Ravana Industries, I came up with German.lk and Canadian.lk. Both help Sri Lankans find a path to study and work abroad, and Ravana holds the IP for both. I also designed Vettri, a Tamil panchangam app, from scratch.

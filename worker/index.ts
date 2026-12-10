@@ -26,6 +26,7 @@ const TYPES: Record<string, string> = {
   ico: 'image/x-icon',
   woff: 'font/woff',
   woff2: 'font/woff2',
+  mp3: 'audio/mpeg',
 };
 
 const files = site as Record<string, string>;

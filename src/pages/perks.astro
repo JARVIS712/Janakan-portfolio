@@ -9,7 +9,7 @@ const perks = await getCollection('perks');
     <div class="wrap">
       <span class="label">Giving back</span>
       <h1>Perks.</h1>
-      <p class="lead">Tools I actually use to build companies. Signing up through these links gets you a discount or a bonus where one is offered, and supports the work I do for the community.</p>
+      <p class="lead">Tools I use to build companies. Signing up through these links gets you a discount or a bonus where one is offered.</p>
       <div class="grid">
         {perks.map((p) => (
           <a class="perk glass reveal" href={p.data.url} target="_blank" rel="noopener sponsored">

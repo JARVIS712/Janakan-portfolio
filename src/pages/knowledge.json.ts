@@ -17,7 +17,7 @@ export const GET: APIRoute = async () => {
   lines.push(site.positioning.summary);
   lines.push(`Now: ${site.now}`);
   lines.push(`Location: ${site.location}. Email: ${site.email}. Book a call: ${site.booking.url}`);
-  lines.push(`LinkedIn: ${site.social.linkedin}`);
+  lines.push(`LinkedIn: ${site.social.linkedin}. Instagram: ${site.social.instagram}`);
   lines.push('');
   lines.push('## Companies');
   for (const c of companies) {
