@@ -549,6 +549,68 @@ export function initExperience() {
   });
   $('.xp__canvas').addEventListener('pointerdown', stopTour);
 
+  /* ---------- hidden commands, for Star Trek fans ---------- */
+
+  // Type one anywhere on the page (or send it in the chat) once the galaxy is open.
+  type Egg = { reply: string; run?: () => void; scene?: boolean };
+  const warpEgg: Egg = { reply: 'Engage.', run: engage, scene: true };
+  const beamEgg: Egg = { reply: 'Energizing.', run: beamUp, scene: true };
+  const eggs: Record<string, Egg> = {
+    engage: warpEgg,
+    warp: warpEgg,
+    makeitso: { reply: 'Making it so.', run: makeItSo, scene: true },
+    beammeup: beamEgg,
+    beammeupscotty: beamEgg,
+    energize: beamEgg,
+    redalert: { reply: 'Red alert. Nothing is actually on fire.', run: redAlert },
+    livelongandprosper: { reply: 'Peace and long life. 🖖' },
+  };
+  const eggFor = (text: string): Egg | undefined => eggs[text.toLowerCase().replace(/[^a-z]/g, '')];
+
+  /** Fly to the ship first, so whatever happens next happens in view. */
+  function atShip(then: () => void) {
+    if (current === 'you') { then(); return; }
+    open('you');
+    window.setTimeout(then, matchMedia('(prefers-reduced-motion: reduce)').matches ? 250 : 2000);
+  }
+  function engage() {
+    stopTour();
+    if (current !== 'you') open('you');
+    const wait = scene.warp(); // the camera swings behind the ship first
+    if (wait !== null) window.setTimeout(() => audio.sfx('enter'), wait * 1000);
+  }
+  function beamUp() {
+    stopTour();
+    atShip(() => { if (scene.beam()) audio.sfx('enter'); });
+  }
+  function makeItSo() {
+    if (!touring) tourBtn.click();
+  }
+  function redAlert() {
+    root.classList.remove('is-red-alert');
+    void root.offsetWidth; // restart the pulse
+    root.classList.add('is-red-alert');
+    window.setTimeout(() => root.classList.remove('is-red-alert'), 3200);
+  }
+
+  let typed = '';
+  addEventListener('keydown', (e) => {
+    if (e.ctrlKey || e.metaKey || e.altKey || e.key.length !== 1 || e.key === ' ') return;
+    if ((e.target as Element | null)?.closest?.('input, textarea, select, [contenteditable="true"]')) return;
+    if (!/^[a-z]$/i.test(e.key)) { typed = ''; return; }
+    typed = (typed + e.key.toLowerCase()).slice(-20);
+    const word = Object.keys(eggs).find((w) => typed.endsWith(w));
+    if (!word) return;
+    typed = '';
+    const egg = eggs[word];
+    if (root.classList.contains('is-explore')) {
+      showToast(egg.reply);
+      egg.run?.();
+    } else if (word === 'engage' && !gate.classList.contains('is-gone')) {
+      $('[data-enter]').click(); // at the start, "engage" opens the galaxy like the button
+    }
+  });
+
   /* ---------- AI chat ---------- */
 
   const history_: Msg[] = [];
@@ -563,19 +625,32 @@ export function initExperience() {
     return el;
   }
 
+  function showChat(show: boolean) {
+    chat.hidden = !show;
+    root.classList.toggle('has-chat', show);
+    question.hidden = show;
+    chatToggle.hidden = false;
+    chatToggle.textContent = show ? 'Hide the conversation' : 'Show the conversation';
+  }
+
   async function ask(q: string) {
     q = q.trim();
     if (!q || busy) return;
     busy = true;
     stopTour();
     close();
-    chat.hidden = false;
-    root.classList.add('has-chat');
-    chatToggle.hidden = false;
-    chatToggle.textContent = 'Hide the conversation';
-    question.hidden = true;
-    history_.push({ role: 'user', content: q });
+    showChat(true);
     bubble('user', q);
+    // a few Star Trek commands are answered here, without the AI
+    const egg = eggFor(q);
+    if (egg) {
+      bubble('ai', egg.reply);
+      busy = false;
+      const run = egg.run;
+      if (run) window.setTimeout(() => { if (egg.scene) showChat(false); run(); }, 900);
+      return;
+    }
+    history_.push({ role: 'user', content: q });
     const out = bubble('ai', '');
     out.classList.add('is-typing');
     let text = '';
@@ -610,12 +685,7 @@ export function initExperience() {
     input.value = '';
     void ask(q);
   });
-  chatToggle.addEventListener('click', () => {
-    chat.hidden = !chat.hidden;
-    root.classList.toggle('has-chat', !chat.hidden);
-    question.hidden = !chat.hidden;
-    chatToggle.textContent = chat.hidden ? 'Show the conversation' : 'Hide the conversation';
-  });
+  chatToggle.addEventListener('click', () => showChat(Boolean(chat.hidden)));
   $$('[data-ask-about]').forEach((b) =>
     b.addEventListener('click', () => void ask(`Tell me about ${b.dataset.askAbout === 'Janakan' ? 'Janakan' : `Janakan's work at ${b.dataset.askAbout}`}.`)),
   );

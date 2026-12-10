@@ -57,7 +57,14 @@ const year = new Date().getFullYear();
 <script>
   const el = document.getElementById('local-time');
   const tick = () => {
-    if (el) el.textContent = new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Colombo' }).format(new Date()) + ' in Colombo';
+    if (!el) return;
+    const now = new Date();
+    el.textContent = new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Colombo' }).format(now) + ' in Colombo';
+    // hover for the stardate: the year, then the day of the year
+    const part = (type: string) => Number(new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Colombo', [type]: 'numeric' }).format(now));
+    const year = part('year');
+    const day = Math.round((Date.UTC(year, part('month') - 1, part('day')) - Date.UTC(year, 0, 1)) / 864e5) + 1;
+    el.title = `Stardate ${year}.${String(day).padStart(3, '0')}`;
   };
   tick(); setInterval(tick, 30_000);
 </script>

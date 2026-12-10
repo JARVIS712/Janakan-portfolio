@@ -47,7 +47,8 @@ Custom domain: Workers & Pages → janakan-xyz → Settings → Domains & Routes
 - `src/components/experience/shapes.ts`: where the stars go for each story shape (galaxy, swirl, face, brain).
 - `src/components/experience/stars.ts`: the star particles that morph between shapes on the GPU.
 - `src/components/experience/galaxy-fx.ts`: the galaxy's glow, dust lanes, core, satellite galaxies and sky.
-- `src/components/experience/systems.ts`: the solar systems, the "Now" nebula and the "You" spaceship.
+- `src/components/experience/systems.ts`: the solar systems and the "Now" nebula.
+- `src/components/experience/ship.ts`: the "You" ship, a small Enterprise built from simple shapes, with its warp jump and transporter shimmer.
 - `src/scripts/glass.ts`: the light and press bounce on the liquid-glass buttons.
 - `scripts/portrait-map.mjs`: turns `src/assets/photos/portrait-front.jpg` into `public/xp/portrait-map.jpg`, which the face in the intro is drawn from. Run `node scripts/portrait-map.mjs` after changing the photo.
 - `src/data/story.json`: the intro captions and what the galaxy does at each one.
@@ -57,6 +58,16 @@ Custom domain: Workers & Pages → janakan-xyz → Settings → Domains & Routes
 - `src/components/experience/app.ts`: the gate, the story, the tour, progress, sound, the volume slider and chat. The volume is kept in this device's local storage.
 - `functions/api/chat.ts`: streams answers via Roar AI, grounded only in `/knowledge.json` (built from the content files).
 - Without WebGL or JavaScript, visitors get a plain list of everything instead.
+
+## Star Trek easter eggs
+Once the galaxy is open, type one of these anywhere on the home page (outside a text box) or send it in the chat:
+- **engage** or **warp**: the camera swings behind the ship, it jumps to warp towards the core and drops back in a few seconds later. At the start screen, "engage" opens the galaxy.
+- **beam me up** (or **energize**): flies to the ship and plays a transporter shimmer.
+- **make it so**: starts the guided tour.
+- **red alert**: the screen pulses red three times.
+- **live long and prosper**: answers "Peace and long life."
+
+Also hidden: NCC-1701 on the saucer and at the foot of the "You" panel, a stardate when you hover the Colombo time in the footer, "It's dead, Jim" on the 404 page, and a greeting in the browser console that hints at "engage". The chat confirms the ship is an Enterprise if someone asks. All of it is written from scratch: no Star Trek models, sounds, music or logos.
 
 ## Sitemap
 

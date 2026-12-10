@@ -255,11 +255,13 @@ const tour = ['janakan', 'we-are-designers', 'aama', 'ravana-industries', 'paper
         <div class="panel__body">
           <a class="pill pill--blue liquid liquid--tint" href={site.booking.url} target="_blank" rel="noopener">{site.booking.label}</a>
           <p class="muted" style="margin-top:1rem">Or email <a href={`mailto:${site.email}`}>{site.email}</a>, or message me on <a href={site.social.linkedin} target="_blank" rel="me noopener">LinkedIn</a> or <a href={site.social.instagram} target="_blank" rel="me noopener">Instagram</a>.</p>
+          <p class="label registry" aria-hidden="true">NCC-1701</p>
         </div>
       </article>
     </aside>
 
     <p class="toast" data-toast role="status" hidden></p>
+    <div class="alert" aria-hidden="true"></div>
   </div>
 
   <!-- list version: shown without JavaScript or WebGL -->
@@ -452,6 +454,11 @@ const tour = ['janakan', 'we-are-designers', 'aama', 'ravana-industries', 'paper
   .more { display: inline-block; margin-top: 1.4rem; font-weight: 500; text-decoration: none; color: var(--accent-2) !important; }
   .more:hover { text-decoration: underline; }
 
+  .registry { margin: 1.6rem 0 0; opacity: 0.4; letter-spacing: 0.24em; }
+  .alert { position: absolute; inset: 0; z-index: 4; pointer-events: none; opacity: 0; box-shadow: inset 0 0 22vmin 3vmin rgb(255 36 36 / 0.5); background: radial-gradient(ellipse at center, transparent 55%, rgb(255 30 30 / 0.12)); }
+  .xp.is-red-alert .alert { animation: red-alert 1s ease-in-out 3; }
+  @keyframes red-alert { 0%, 100% { opacity: 0; } 45% { opacity: 1; } }
+  @media (prefers-reduced-motion: reduce) { .xp.is-red-alert .alert { animation: none; opacity: 0.7; } }
   .toast { position: absolute; top: 4.6rem; left: 50%; translate: -50% 0; z-index: 5; margin: 0; padding: 0.6rem 1rem; border-radius: 999px; font-size: 0.85rem; background: rgb(255 179 122 / 0.14); border: 1px solid rgb(255 179 122 / 0.45); color: #ffd7b8; }
 
   @media (max-width: 760px) {

@@ -16,7 +16,8 @@ import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment
 import { MorphStars } from './stars';
 import { galaxyShape, pointShape, swirlShape, portraitShape, brainShape, brainPoint, BRAIN_CENTER, type Shape } from './shapes';
 import { GalaxyFX } from './galaxy-fx';
-import { StarSystem, Core, Nebula, Ship, type Body, type SystemDef } from './systems';
+import { StarSystem, Core, Nebula, type Body, type SystemDef } from './systems';
+import { Ship } from './ship';
 import { glowTexture } from './textures';
 
 export type { SystemDef } from './systems';
@@ -87,6 +88,8 @@ const PLANET_SIDES: PlanetSide[] = ['r', 'l', 'tr', 'br', 'tl', 'bl', 'b', 't'];
 type Glow = [number, number, number];
 /** Light bloom on the galaxy, so its arms and dust lanes stay sharp, as in a photograph. */
 const GLOW_PHOTO: Glow = [0.35, 0.35, 0.45];
+/** How long the camera takes to swing behind the ship before it jumps to warp. */
+const CHASE_SECS = 2;
 /** Stronger, wider bloom for the star portrait, the brain and the single star. */
 const glowSoft = (strength: number): Glow => [strength, 0.5, 0.24];
 
@@ -136,6 +139,7 @@ export class GalaxyScene {
   private raycaster = new THREE.Raycaster();
   private timer = new THREE.Timer();
   private reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  private warpPlan: { stage: 'chase' | 'jump' | 'return'; t: number } | null = null;
   private tmp = new THREE.Vector3();
   private tmp2 = new THREE.Vector3();
   /** Label sizes, read once; and which side of its star each label sits on. */
@@ -461,6 +465,58 @@ export class GalaxyScene {
     if (b) this.setPose(this.focusPose(b), 2.0);
   }
 
+  /**
+   * Easter egg: swing round behind the visitor's ship, watch it jump to warp towards the core,
+   * then come back round to see it drop out of warp. Returns the seconds until the jump, or null.
+   */
+  warp(): number | null {
+    const ship = this.ship();
+    if (!ship || ship.warping || this.warpPlan || this.mode !== 'explore') return null;
+    if (this.reduce) return ship.warp(true) ? 0 : null;
+    this.warpPlan = { stage: 'chase', t: 0 };
+    this.setPose(this.chasePose(ship), CHASE_SECS);
+    return CHASE_SECS;
+  }
+
+  /** Behind the ship and a little to one side, looking past it towards the core. */
+  private chasePose(ship: Ship): Pose {
+    const p = this.focusPose(ship);
+    p.azim = Math.atan2(p.target.x, p.target.z) + 4 * DEG;
+    p.elev = 11 * DEG;
+    p.dist *= 1.15;
+    p.panX *= 1.15;
+    p.panY *= 1.15;
+    return p;
+  }
+
+  private stepWarpPlan(dt: number) {
+    const plan = this.warpPlan;
+    const ship = this.ship();
+    if (!plan || !ship) return;
+    plan.t += dt;
+    if (plan.stage === 'chase' && plan.t >= CHASE_SECS) {
+      ship.warp(false);
+      plan.stage = 'jump';
+      plan.t = 0;
+    } else if (plan.stage === 'jump' && plan.t >= 1.15) {
+      // come back round to the front while it's away, to watch it drop back in
+      if (this.focused === ship.def.id) this.setPose(this.focusPose(ship), 1.8);
+      plan.stage = 'return';
+    } else if (plan.stage === 'return' && !ship.warping) {
+      this.warpPlan = null;
+    }
+  }
+
+  /** Easter egg: a transporter shimmer round the visitor's ship. */
+  beam() {
+    return this.ship()?.beam() ?? false;
+  }
+
+  private ship() {
+    for (const b of this.bodies.values()) if (b instanceof Ship) return b;
+    return null;
+  }
+
   /* ---------------- input ---------------- */
 
   private onDown(e: PointerEvent) {
@@ -574,6 +630,7 @@ export class GalaxyScene {
       if (body instanceof Ship) body.aim(this.tmp.set(0, 0, 0));
       body.update(dt, t, moving, this.camera);
     }
+    this.stepWarpPlan(dt);
 
     // camera
     if (this.poseT < 1) {
@@ -628,6 +685,7 @@ export class GalaxyScene {
       const wanted =
         !b.def.hidden &&
         fade > 0.6 &&
+        !(b instanceof Ship && b.away) &&
         (this.labelMode === 'all' || (this.labelMode === 'founders' && (b.def.founder || b.def.kind === 'core'))) &&
         !this.focused;
       b.group.getWorldPosition(v);
