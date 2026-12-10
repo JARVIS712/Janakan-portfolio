@@ -17,7 +17,7 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises';
 
 if (existsSync('.env')) process.loadEnvFile('.env');
 
-const VOICE = process.env.ELEVENLABS_VOICE_ID || 'fvF64E5agC4lJBKa5hWW';
+const VOICE = process.env.ELEVENLABS_VOICE_ID || 'be5BqjdCBGa7uaJYeTl5'; // Girish, Immersive Documentary Narrator
 const MODEL = process.env.ELEVENLABS_MODEL_ID || 'eleven_multilingual_v2';
 const FORMAT = 'mp3_44100_64';
 const KEY = process.env.ELEVENLABS_API_KEY || 'added-by-proxy';
