@@ -1,0 +1,92 @@
+---
+import Base from '../layouts/Base.astro';
+import site from '../data/site.json';
+import { getCompanies, period, siteHost } from '../lib/companies';
+
+const companies = await getCompanies();
+const pages = [
+  { href: '/', label: 'Galaxy', note: 'The 3D map of my companies, and the AI you can ask about them' },
+  { href: '/companies/', label: 'Companies', note: `All ${companies.length} companies on one page` },
+  { href: '/about/', label: 'About', note: 'Story, skills, education' },
+  { href: '/now/', label: 'Now', note: 'What I’m building right now' },
+  { href: '/perks/', label: 'Perks', note: 'Tools I use, with discounts' },
+  { href: '/contact/', label: 'Contact', note: 'Email, or book a call' },
+];
+const elsewhere = [
+  { href: site.social.linkedin, label: 'LinkedIn' },
+  { href: site.social.instagram, label: 'Instagram' },
+  { href: site.social.x, label: 'X' },
+  { href: site.social.github, label: 'GitHub' },
+];
+---
+<Base title="Sitemap" description="Every page on janakan.xyz, and every company website it links to.">
+  <section class="section">
+    <div class="wrap">
+      <header class="phead">
+        <span class="label">Sitemap</span>
+        <h1>Every page on this site.</h1>
+      </header>
+
+      <div class="cols">
+        <div>
+          <h2 class="label">Pages</h2>
+          <ul class="list">
+            {pages.map((p) => <li><a href={p.href}>{p.label}</a><span>{p.note}</span></li>)}
+          </ul>
+
+          <h2 class="label">Elsewhere</h2>
+          <ul class="list">
+            {elsewhere.map((l) => <li><a href={l.href} target="_blank" rel="me noopener">{l.label} ↗</a></li>)}
+            <li><a href={`mailto:${site.email}`}>{site.email}</a></li>
+          </ul>
+
+          <h2 class="label">Site info</h2>
+          <ul class="list">
+            <li><a href="/privacy/">Privacy</a><span>No cookies, no tracking</span></li>
+            <li><a href="/sitemap.xml">sitemap.xml</a><span>The same list, for search engines</span></li>
+          </ul>
+        </div>
+
+        <div>
+          <h2 class="label">Companies</h2>
+          <ul class="companies">
+            {companies.map((c) => {
+              const links = c.data.products.filter((p) => p.url);
+              return (
+                <li style={`--c:${c.data.starColor}`}>
+                  <a class="name" href={`/companies/${c.id}/`}>{c.data.name}</a>
+                  <span class="muted">{c.data.role} · {period(c)}</span>
+                  {(c.data.website || links.length > 0) && (
+                    <span class="sites">
+                      {c.data.website && <a href={c.data.website} target="_blank" rel="noopener">{siteHost(c.data.website)} ↗</a>}
+                      {links.map((p) => <a href={p.url!} target="_blank" rel="noopener">{p.name} ↗</a>)}
+                    </span>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>
+</Base>
+<style>
+  .phead { margin-bottom: 3.5rem; }
+  .phead h1 { margin-top: 0.6rem; }
+  .cols { display: grid; grid-template-columns: 1fr 1.6fr; gap: 3rem 4rem; }
+  h2.label { display: block; margin: 0 0 1rem; font-size: 0.75rem; }
+  ul { list-style: none; padding: 0; margin: 0 0 2.8rem; }
+  .list { display: grid; gap: 0.9rem; }
+  .list li { display: grid; gap: 0.15rem; }
+  .list a, .name { color: var(--ink); text-decoration: none; font-weight: 500; }
+  .list a:hover, .name:hover { text-decoration: underline; }
+  .list span { color: var(--ink-3); font-size: 0.92rem; }
+  .companies { display: grid; gap: 1.4rem; }
+  .companies li { display: grid; gap: 0.2rem; padding-left: 1rem; border-left: 2px solid color-mix(in srgb, var(--c) 70%, transparent); }
+  .companies .muted { font-size: 0.92rem; }
+  .sites { display: flex; flex-wrap: wrap; gap: 0.3rem 1rem; font-size: 0.9rem; }
+  .sites a { color: var(--ink-2); text-decoration: none; }
+  .sites a:hover { color: var(--ink); text-decoration: underline; }
+  @media (max-width: 820px) { .cols { grid-template-columns: 1fr; } }
+</style>

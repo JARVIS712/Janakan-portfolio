@@ -6,11 +6,25 @@ const SEEN_KEY = 'jx:seen-story';
 const VISITED_KEY = 'jx:visited';
 
 type Voice = { src: string; segments: [number, number][] };
+type Sfx = { buffer: AudioBuffer; from: number };
 
 const PAD = 0.22;
 const PAD_UNDER_VOICE = 0.1;
 
-/** Soft ambient pad and a small chime, synthesised in the browser, plus the recorded narration. */
+/** Where a decoded sound really starts: mp3 decoders put a few milliseconds of silence in front. */
+function soundStart(buffer: AudioBuffer): number {
+  const channels = Array.from({ length: buffer.numberOfChannels }, (_, c) => buffer.getChannelData(c));
+  const limit = Math.min(buffer.length, Math.round(buffer.sampleRate * 0.2));
+  for (let i = 0; i < limit; i++) {
+    if (channels.some((data) => Math.abs(data[i]) > 0.0015)) return Math.max(0, i - buffer.sampleRate * 0.001) / buffer.sampleRate;
+  }
+  return 0;
+}
+
+/**
+ * Soft ambient pad and a small chime, synthesised in the browser, plus the recorded narration and
+ * the click sounds (made with ElevenLabs by scripts/sound-effects.mjs).
+ */
 class Ambience {
   private ctx?: AudioContext;
   private master?: GainNode;
@@ -18,6 +32,7 @@ class Ambience {
   private voiceDecoded?: Promise<void>;
   private voice: AudioBuffer | null = null;
   private line?: { source: AudioBufferSourceNode; gain: GainNode };
+  private sounds = new Map<string, Sfx>();
   on = false;
 
   start() {
@@ -76,6 +91,37 @@ class Ambience {
     o.connect(g).connect(this.ctx.destination);
     o.start();
     o.stop(this.ctx.currentTime + 2);
+  }
+
+  /** Downloads and decodes the click sounds ahead of time, so the first click isn't silent. */
+  loadSfx(urls: Record<string, string>) {
+    let decoder: BaseAudioContext;
+    try {
+      // decoding needs no sound to be playing, so it can happen before the visitor clicks anything
+      decoder = new OfflineAudioContext(2, 1, 44100);
+    } catch {
+      return;
+    }
+    for (const [name, url] of Object.entries(urls)) {
+      fetch(url)
+        .then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(String(r.status)))))
+        .then((bytes) => decoder.decodeAudioData(bytes))
+        .then((buffer) => { this.sounds.set(name, { buffer, from: soundStart(buffer) }); })
+        .catch(() => {});
+    }
+  }
+
+  /** Plays one of the click sounds, if sound is on. Returns whether it played. */
+  sfx(name: string, level = 1): boolean {
+    const sound = this.sounds.get(name);
+    if (!this.on || !this.ctx || !sound) return false;
+    const source = this.ctx.createBufferSource();
+    source.buffer = sound.buffer;
+    const gain = this.ctx.createGain();
+    gain.gain.value = level;
+    source.connect(gain).connect(this.ctx.destination);
+    source.start(0, sound.from);
+    return true;
   }
 
   /** Starts downloading the narration, so it is ready when the story starts. */
@@ -156,6 +202,7 @@ export function initExperience() {
   const tourIds: string[] = JSON.parse(root.dataset.tour!);
   const founders: string[] = JSON.parse(root.dataset.founders!);
   const voice: Voice | null = root.dataset.voice ? JSON.parse(root.dataset.voice) : null;
+  const sfx: Record<string, string> | null = root.dataset.sfx ? JSON.parse(root.dataset.sfx) : null;
 
   const scene = new GalaxyScene($<HTMLCanvasElement>('.xp__canvas'), $('.xp__labels'), $('.xp__plabels'), defs);
   const audio = new Ambience();
@@ -182,6 +229,7 @@ export function initExperience() {
   scene.gate();
   // build the face and the brain while the visitor reads the gate
   setTimeout(() => void scene.prepare(), 300);
+  if (sfx) setTimeout(() => audio.loadSfx(sfx), 700);
   if (voice) setTimeout(() => audio.loadVoice(voice.src), 1200);
   if (localStorage.getItem(SEEN_KEY)) $('[data-enter]').lastChild!.textContent = ' Watch the story again';
 
@@ -235,7 +283,7 @@ export function initExperience() {
     if (hash && defs.some((d) => d.id === hash && !d.hidden)) setTimeout(() => open(hash), 900);
   }
 
-  $('[data-enter]').addEventListener('click', () => { setSound(true); playStory(); });
+  $('[data-enter]').addEventListener('click', () => { setSound(true); audio.sfx('enter'); playStory(); });
   $$('[data-skip-story]').forEach((b) => b.addEventListener('click', enterExplore));
   $('[data-replay]').addEventListener('click', () => { close(); stopTour(); playStory(); });
   soundBtn.addEventListener('click', () => setSound(!audio.on));
@@ -277,7 +325,7 @@ export function initExperience() {
     if (!root.classList.contains('is-explore')) return;
     current = id;
     scene.focus(id);
-    audio.chime();
+    if (!audio.sfx('open')) audio.chime();
     panel.hidden = false;
     root.classList.add('has-panel');
     $$('[data-for]').forEach((a) => (a.hidden = a.dataset.for !== id));
@@ -303,8 +351,21 @@ export function initExperience() {
     scene.maxDt = 1;
     Object.assign(window, { __xp: { scene, story, voice, audio, open, close, enterExplore, playStory } });
   }
-  $('[data-back]').addEventListener('click', () => { stopTour(); close(); });
-  addEventListener('keydown', (e) => { if (e.key === 'Escape') { stopTour(); close(); } });
+  function pullBack() {
+    stopTour();
+    if (current) audio.sfx('close');
+    close();
+  }
+  $('[data-back]').addEventListener('click', pullBack);
+  addEventListener('keydown', (e) => { if (e.key === 'Escape') pullBack(); });
+
+  // A soft tap for every other button and link. Opening a star, pulling back and stepping in have
+  // their own sounds. This runs after a button's own handler, so turning sound on taps once.
+  document.addEventListener('click', (e) => {
+    const el = (e.target as Element | null)?.closest('button, a[href], summary, [role="button"]');
+    if (!el || el.closest('[data-node], [data-back], [data-enter]')) return;
+    audio.sfx('tap');
+  });
 
   /* ---------- guided tour ---------- */
 

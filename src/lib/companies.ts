@@ -19,6 +19,11 @@ export function period(c: Company): string {
   return s === e ? s : `${s} – ${e}`;
 }
 
+/** A website address as people say it: "aama.lk", not "https://www.aama.lk/". */
+export function siteHost(url: string): string {
+  return new URL(url).hostname.replace(/^www\./, '');
+}
+
 export const kindLabel: Record<Company['data']['kind'], string> = {
   leadership: 'Operator',
   venture: 'Founder',

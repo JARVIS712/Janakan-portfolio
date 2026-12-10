@@ -2,13 +2,14 @@
 import Base from '../layouts/Base.astro';
 import site from '../data/site.json';
 import { getCollection } from 'astro:content';
-import { getCompanies, period, formatYM } from '../lib/companies';
+import { getCompanies, period, formatYM, siteHost } from '../lib/companies';
 import type { SystemDef, StoryStep } from '../components/experience/scene';
 import { Image } from 'astro:assets';
 import portrait from '../assets/photos/portrait.jpg';
 import atWork from '../assets/photos/at-work.jpg';
 import colombo from '../assets/photos/colombo.jpg';
 import SocialLinks from '../components/SocialLinks.astro';
+import Logo from '../assets/brand/logo.svg';
 import storyData from '../data/story.json';
 import narration from '../data/narration.json';
 
@@ -48,10 +49,15 @@ const lines = (narration as { segments: { text: string; start: number; end: numb
 const voice = voiceUrl && lines.length === story.length && lines.every((line, i) => line.text === story[i].text)
   ? { src: voiceUrl, segments: lines.map((line) => [line.start, line.end]) }
   : null;
+// Click sounds, made with ElevenLabs by `node scripts/sound-effects.mjs`. They play only while sound is on.
+const sfx = Object.fromEntries(
+  Object.entries(import.meta.glob<string>('../assets/sfx/*.mp3', { query: '?url', import: 'default', eager: true }))
+    .map(([path, url]) => [path.split('/').pop()!.replace(/\.mp3$/, ''), url]),
+);
 const tour = ['janakan', 'we-are-designers', 'aama', 'ravana-industries', 'paperly-academy', 'learned', 'testimonials', 'now'];
 ---
 <Base bare description={site.positioning.summary}>
-  <div class="xp" data-xp data-systems={JSON.stringify(systems)} data-story={JSON.stringify(story)} data-voice={voice ? JSON.stringify(voice) : undefined} data-tour={JSON.stringify(tour)} data-founders={JSON.stringify(founderIds)}>
+  <div class="xp" data-xp data-systems={JSON.stringify(systems)} data-story={JSON.stringify(story)} data-voice={voice ? JSON.stringify(voice) : undefined} data-sfx={Object.keys(sfx).length ? JSON.stringify(sfx) : undefined} data-tour={JSON.stringify(tour)} data-founders={JSON.stringify(founderIds)}>
     <canvas class="xp__canvas" aria-hidden="true"></canvas>
 
     <!-- labels projected from 3D -->
@@ -66,7 +72,7 @@ const tour = ['janakan', 'we-are-designers', 'aama', 'ravana-industries', 'paper
 
     <!-- top bar -->
     <header class="topbar" data-ui="explore">
-      <a class="wordmark" href="/" aria-label="Janakan, home">janakan<span>.</span></a>
+      <a class="wordmark" href="/" aria-label={`${site.name}, home`}><Logo aria-hidden="true" /></a>
       <a class="toplink" href="/companies/">Explore</a>
       <div class="progress" aria-live="polite">
         <span class="dots">{founderIds.map(() => <i></i>)}</span>
@@ -157,7 +163,10 @@ const tour = ['janakan', 'we-are-designers', 'aama', 'ravana-industries', 'paper
             <p class="panel__lede">{d.tagline}</p>
             {m ? <p class="stat"><strong>{m.value}</strong><span>{m.label}</span></p>
                : <p class="stat"><strong>{d.status === 'building' ? 'Building' : 'Active'}</strong><span>{d.industry}</span></p>}
-            <button type="button" class="pill pill--blue liquid liquid--tint" data-ask-about={d.name}>Ask about {d.name.split(',')[0]}</button>
+            <div class="panel__actions">
+              <button type="button" class="pill pill--blue liquid liquid--tint" data-ask-about={d.name}>Ask about {d.name.split(',')[0]}</button>
+              {d.website && <a class="pill liquid" href={d.website} target="_blank" rel="noopener">Visit {siteHost(d.website)} ↗</a>}
+            </div>
             <div class="panel__body">
               {d.planets.length > 0 && (
                 <ul class="planets">{d.planets.map((p) => <li><b>{p.area}</b><span>{p.summary}</span></li>)}</ul>
@@ -180,7 +189,7 @@ const tour = ['janakan', 'we-are-designers', 'aama', 'ravana-industries', 'paper
         <div class="panel__body">
           <ul class="planets">
             {career.map((c) => (
-              <li><b><a href={`/companies/${c.id}/`}>{c.data.name}</a></b><span>{c.data.role} · {period(c)}{c.data.metrics[0] ? ` · ${c.data.metrics[0].value} ${c.data.metrics[0].label.toLowerCase()}` : ''}</span></li>
+              <li><b><a href={`/companies/${c.id}/`}>{c.data.name}</a></b><span>{c.data.role} · {period(c)}{c.data.metrics[0] ? ` · ${c.data.metrics[0].value} ${c.data.metrics[0].label.toLowerCase()}` : ''}{c.data.website && <> · <a href={c.data.website} target="_blank" rel="noopener">{siteHost(c.data.website)} ↗</a></>}</span></li>
             ))}
           </ul>
         </div>
@@ -297,8 +306,8 @@ const tour = ['janakan', 'we-are-designers', 'aama', 'ravana-industries', 'paper
 
   /* ---- top bar ---- */
   .topbar { position: absolute; inset: 0 0 auto; display: flex; align-items: center; gap: 1.6rem; padding: 1.5rem 2rem; z-index: 4; }
-  .wordmark { font: italic 600 1.55rem/1 var(--font-display); font-variation-settings: 'opsz' 32; letter-spacing: -0.03em; color: #fff; text-decoration: none; }
-  .wordmark span { color: var(--accent); }
+  .wordmark { display: block; line-height: 0; flex: none; }
+  .wordmark :global(svg) { display: block; height: 28px; width: auto; aspect-ratio: 852 / 132; }
   .toplink { font: 400 0.88rem var(--font-body); color: rgb(230 233 245 / 0.65); text-decoration: none; background: none; border: 0; cursor: pointer; padding: 0.3rem; }
   .toplink:hover { color: #fff; }
   .progress { position: absolute; left: 50%; translate: -50% 0; display: flex; align-items: center; gap: 0.7rem; font-size: 0.78rem; color: rgb(230 233 245 / 0.6); }
@@ -375,6 +384,7 @@ const tour = ['janakan', 'we-are-designers', 'aama', 'ravana-industries', 'paper
   .panel__kicker { font: 400 0.75rem var(--font-mono); font-variant-numeric: tabular-nums; letter-spacing: 0.08em; text-transform: uppercase; color: rgb(230 233 245 / 0.55); margin: 0 0 0.9rem; }
   .panel__lede { font-size: 1.12rem; line-height: 1.55; color: rgb(230 233 245 / 0.78); margin: 0 0 1.8rem; }
   .stat { display: grid; gap: 0.2rem; margin: 0 0 1.6rem; }
+  .panel__actions { display: flex; flex-wrap: wrap; gap: 0.6rem; }
   .stat strong { font: 600 clamp(2.4rem, 1.8rem + 2vw, 3.6rem)/1 var(--font-display); font-variation-settings: 'opsz' 32; letter-spacing: -0.035em; color: #fff; }
   .stat span { font-size: 0.85rem; color: rgb(230 233 245 / 0.6); }
   .panel__body { margin-top: 2.2rem; color: rgb(230 233 245 / 0.82); font-size: 0.98rem; line-height: 1.65; }
@@ -396,7 +406,8 @@ const tour = ['janakan', 'we-are-designers', 'aama', 'ravana-industries', 'paper
   .toast { position: absolute; top: 4.6rem; left: 50%; translate: -50% 0; z-index: 5; margin: 0; padding: 0.6rem 1rem; border-radius: 999px; font-size: 0.85rem; background: rgb(255 179 122 / 0.14); border: 1px solid rgb(255 179 122 / 0.45); color: #ffd7b8; }
 
   @media (max-width: 760px) {
-    .topbar { padding: 1.1rem 1.1rem; gap: 1rem; }
+    .wordmark :global(svg) { height: 18px; }
+    .topbar { padding: 1.1rem 1.1rem; gap: 0.75rem; }
     .topbar__right { gap: 0.5rem; }
     .topbar__right :global(.topbar__social) { flex-wrap: nowrap; gap: 0; margin-right: 0; }
     .topbar__right :global(.topbar__social a) { width: 30px; }
@@ -411,7 +422,7 @@ const tour = ['janakan', 'we-are-designers', 'aama', 'ravana-industries', 'paper
     .gate { padding-bottom: 5vh; }
   }
 
-  @media (max-width: 370px) { .topbar__right :global(.topbar__social) { display: none; } }
+  @media (max-width: 380px) { .topbar__right :global(.topbar__social) { display: none; } }
 
   /* ---- list fallback ---- */
   .fallback { display: none; padding: 6rem 0; }

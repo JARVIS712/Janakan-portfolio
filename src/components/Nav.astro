@@ -1,5 +1,6 @@
 ---
 import site from '../data/site.json';
+import Logo from '../assets/brand/logo.svg';
 const path = Astro.url.pathname;
 const links = [
   { href: '/companies/', label: 'Companies' },
@@ -12,7 +13,7 @@ const links = [
 <header class="nav">
   <div class="wrap nav__inner">
     <a href="/" class="nav__logo" aria-label={`${site.name}, home`}>
-      janakan<span class="nav__dot">.</span>
+      <Logo aria-hidden="true" />
     </a>
     <nav aria-label="Main">
       <ul class="nav__links">
@@ -38,8 +39,9 @@ const links = [
 <style>
   .nav { position: sticky; top: 0; z-index: 50; padding-block: 0.9rem; background: linear-gradient(to bottom, rgb(3 4 10 / 0.85), rgb(3 4 10 / 0)); }
   .nav__inner { display: flex; align-items: center; gap: 1.5rem; }
-  .nav__logo { text-decoration: none; font: italic 600 1.55rem/1 var(--font-display); font-variation-settings: 'opsz' 32; letter-spacing: -0.03em; color: #fff; }
-  .nav__dot { color: var(--accent); }
+  .nav__logo { display: block; line-height: 0; }
+  .nav__logo :global(svg) { display: block; height: 28px; width: auto; aspect-ratio: 852 / 132; }
+  @media (max-width: 520px) { .nav__logo :global(svg) { height: 24px; } }
   nav { margin-left: auto; }
   .nav__links { display: flex; gap: 0.25rem; list-style: none; margin: 0; padding: 0.3rem; border: 1px solid var(--line); border-radius: 999px; background: var(--glass); backdrop-filter: blur(12px); }
   .nav__links a { display: block; padding: 0.4rem 0.9rem; border-radius: 999px; text-decoration: none; font-size: 0.88rem; color: var(--ink-2); transition: color 0.2s, background 0.2s; }

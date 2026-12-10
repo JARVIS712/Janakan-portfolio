@@ -76,6 +76,14 @@ function serve(pathname: string, method: string, origin = 'https://janakan.xyz')
   });
 }
 
+/** The workers.dev address is a preview: keep it out of search results, so only janakan.xyz is listed. */
+function preview(res: Response, url: URL): Response {
+  if (!url.hostname.endsWith('.workers.dev')) return res;
+  const out = new Response(res.body, res);
+  out.headers.set('x-robots-tag', 'noindex');
+  return out;
+}
+
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     const url = new URL(request.url);
@@ -91,6 +99,6 @@ export default {
     if (request.method !== 'GET' && request.method !== 'HEAD') {
       return new Response('Method not allowed', { status: 405 });
     }
-    return serve(url.pathname, request.method, url.origin);
+    return preview(serve(url.pathname, request.method, url.origin), url);
   },
 };

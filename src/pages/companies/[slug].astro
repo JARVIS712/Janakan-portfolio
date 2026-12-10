@@ -2,7 +2,7 @@
 import Base from '../../layouts/Base.astro';
 import CTA from '../../components/CTA.astro';
 import { render } from 'astro:content';
-import { getCompanies, period, formatYM, kindLabel, type Company } from '../../lib/companies';
+import { getCompanies, period, formatYM, kindLabel, type Company, siteHost } from '../../lib/companies';
 
 export async function getStaticPaths() {
   const all = await getCompanies();
@@ -31,7 +31,7 @@ const milestones = d.milestones;
         <span class="label"><span class="dot" style="color:var(--c)"></span>{d.core ? 'Core' : kindLabel[d.kind]}</span>
         <h1>{d.name}</h1>
         <p class="lead">{d.tagline}</p>
-        {d.website && <a class="btn" href={d.website} target="_blank" rel="noopener">Visit {new URL(d.website).hostname.replace('www.', '')} ↗</a>}
+        {d.website && <a class="btn" href={d.website} target="_blank" rel="noopener">Visit {siteHost(d.website)} ↗</a>}
       </div>
     </header>
 

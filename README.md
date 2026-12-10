@@ -14,6 +14,8 @@ Everything lives in Git:
 | Headline, Now, numbers, contact, skills | `src/data/site.json` |
 | Where each star sits in the galaxy | `src/pages/index.astro` (top of the file) |
 | Intro story captions | `src/data/story.json` (then record the narration again, see below) |
+| Logo in the header | `src/assets/brand/logo.svg` |
+| Favicon | `public/favicon.svg`, plus `public/favicon.ico` and `public/apple-touch-icon.png` made from it |
 
 Fields marked `todo:` in a company file list what's still missing. They are never shown on the site.
 
@@ -50,6 +52,11 @@ Custom domain: Workers & Pages → janakan-xyz → Settings → Domains & Routes
 - `scripts/portrait-map.mjs`: turns `src/assets/photos/portrait-front.jpg` into `public/xp/portrait-map.jpg`, which the face in the intro is drawn from. Run `node scripts/portrait-map.mjs` after changing the photo.
 - `src/data/story.json`: the intro captions and what the galaxy does at each one.
 - `scripts/narration.mjs`: records the intro narration with ElevenLabs (voice `fvF64E5agC4lJBKa5hWW`) into `src/assets/voice/narration.mp3`, and saves where each caption's line starts and ends in `src/data/narration.json`. It needs `ELEVENLABS_API_KEY` in your environment or in `.env`. Run `node scripts/narration.mjs` after editing a caption: until you do, the story plays without the voice.
+- `scripts/sound-effects.mjs`: makes the click sounds with ElevenLabs' sound effects model (`tap`, `open`, `close`, `enter` in `src/assets/sfx/`), trims them and sets their level under the narration. Each sound's description, length and level is at the top of the script. `node scripts/sound-effects.mjs open` makes just one again. They play only while sound is on.
 - `src/components/experience/app.ts`: the gate, the story, the tour, progress, sound and chat.
 - `functions/api/chat.ts`: streams answers via Roar AI, grounded only in `/knowledge.json` (built from the content files).
 - Without WebGL or JavaScript, visitors get a plain list of everything instead.
+
+## Sitemap
+
+The build writes `/sitemap.xml` for search engines (and `/sitemap-index.xml`, which points to the same list). Every page is in it, with the date its words last changed in git: the files each page reads from are listed at the top of `astro.config.mjs`. `robots.txt` points to it. `/sitemap/` is the same list for people, with every company's website. The workers.dev preview answers with `X-Robots-Tag: noindex`, so only janakan.xyz gets listed.

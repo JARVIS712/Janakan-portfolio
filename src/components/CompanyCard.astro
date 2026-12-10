@@ -1,21 +1,22 @@
 ---
-import { period, kindLabel, type Company } from '../lib/companies';
+import { period, kindLabel, siteHost, type Company } from '../lib/companies';
 interface Props { company: Company; size?: 'lg' | 'md'; }
 const { company: c, size = 'md' } = Astro.props;
 const metric = c.data.metrics[0];
 ---
-<a class:list={['card', 'glass', 'reveal', `card--${size}`]} href={`/companies/${c.id}/`} style={`--c:${c.data.starColor}`}>
+<article class:list={['card', 'glass', 'reveal', `card--${size}`]} style={`--c:${c.data.starColor}`}>
   <div class="card__top">
     <span class="label"><span class="dot" style="color:var(--c)"></span>{c.data.core ? 'Core' : kindLabel[c.data.kind]} · {period(c)}</span>
     <span class="card__arrow" aria-hidden="true">↗</span>
   </div>
-  <h3>{c.data.name}</h3>
+  <h3><a class="card__link" href={`/companies/${c.id}/`}>{c.data.name}</a></h3>
   <p class="card__role">{c.data.role}</p>
   <p class="muted">{c.data.tagline}</p>
   {metric && (
     <p class="card__metric"><strong>{metric.value}</strong> <span>{metric.label}</span></p>
   )}
-</a>
+  {c.data.website && <a class="card__site label" href={c.data.website} target="_blank" rel="noopener">{siteHost(c.data.website)} ↗</a>}
+</article>
 <style>
   .card { display: flex; flex-direction: column; gap: 0.2rem; padding: 1.6rem; text-decoration: none; position: relative; overflow: hidden; transition: border-color 0.4s var(--ease), transform 0.4s var(--ease); }
   .card::before { content: ''; position: absolute; width: 240px; height: 240px; right: -90px; top: -90px; border-radius: 50%; background: radial-gradient(circle, var(--c), transparent 65%); opacity: 0.18; transition: opacity 0.4s var(--ease); }
@@ -25,6 +26,14 @@ const metric = c.data.metrics[0];
   .card__arrow { color: var(--ink-3); transition: transform 0.3s var(--ease), color 0.3s; }
   .card:hover .card__arrow { color: var(--ink); transform: translate(2px, -2px); }
   .card h3 { margin-bottom: 0.2rem; }
+  /* the whole card opens the company page; the website link sits above that */
+  .card__link { color: inherit; text-decoration: none; }
+  .card__link::after { content: ''; position: absolute; inset: 0; z-index: 1; }
+  .card__link:focus-visible { outline: none; }
+  .card:has(.card__link:focus-visible) { outline: 2px solid var(--accent); outline-offset: 3px; }
+  .card__site { position: relative; z-index: 2; align-self: flex-start; margin-top: auto; padding-top: 1.2rem; text-decoration: none; color: var(--ink-2); }
+  .card__metric + .card__site { margin-top: 0; padding-top: 0.9rem; }
+  .card__site:hover { color: var(--ink); text-decoration: underline; }
   .card--lg h3 { font-size: var(--step-2); }
   .card__role { color: var(--ink); font-size: 0.92rem; margin-bottom: 0.6rem; }
   .card .muted { font-size: 0.95rem; margin-bottom: 0; }

@@ -6,6 +6,7 @@ import Starfield from '../components/Starfield.astro';
 import Nav from '../components/Nav.astro';
 import Footer from '../components/Footer.astro';
 import site from '../data/site.json';
+import { getCompanies } from '../lib/companies';
 import { getImage } from 'astro:assets';
 import portrait from '../assets/photos/portrait.jpg';
 import atWork from '../assets/photos/at-work.jpg';
@@ -17,6 +18,10 @@ const canonical = new URL(Astro.url.pathname, Astro.site);
 const share = await getImage({ src: atWork, width: 1200, format: 'jpeg' });
 const shareUrl = new URL(share.src, 'https://janakan.xyz').href;
 const portraitImg = await getImage({ src: portrait, width: 840, format: 'jpeg' });
+// the companies Janakan works at now, with their own websites
+const worksFor = (await getCompanies())
+  .filter((c) => c.data.status !== 'past' && c.data.website)
+  .map((c) => ({ '@type': 'Organization', name: c.data.legalName ?? c.data.name, url: c.data.website }));
 const jsonLd = {
   '@context': 'https://schema.org',
   '@type': 'Person',
@@ -26,6 +31,7 @@ const jsonLd = {
   image: new URL(portraitImg.src, 'https://janakan.xyz').href,
   address: { '@type': 'PostalAddress', addressLocality: 'Colombo', addressCountry: 'LK' },
   sameAs: Object.values(site.social),
+  worksFor,
 };
 ---
 <!doctype html>
@@ -36,7 +42,10 @@ const jsonLd = {
     <title>{fullTitle}</title>
     <meta name="description" content={description} />
     <link rel="canonical" href={canonical} />
+    <link rel="icon" href="/favicon.ico" sizes="32x32" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="sitemap" type="application/xml" href="/sitemap.xml" />
     <meta name="theme-color" content="#03040a" />
     <meta property="og:type" content="website" />
     <meta property="og:title" content={fullTitle} />

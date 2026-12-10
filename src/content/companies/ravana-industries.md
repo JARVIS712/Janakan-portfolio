@@ -3,7 +3,7 @@ name: "Ravana Industries"
 kind: "venture"
 tagline: "Colombo group with offices in Germany and Canada. It holds the IP for German.lk and Canadian.lk."
 role: "Chief Operating Officer"
-start: null
+start: "2024"
 end: null
 status: "active"
 industry: "Migration, education & technology"
@@ -26,12 +26,13 @@ planets:
 metrics:
   - { label: "Placements and visas through German.lk since 2023", value: "300+" }
 milestones:
+  - { date: "2023", text: "Ravana Industries founded" }
   - { date: "2023", text: "German.lk starts serving applicants" }
+  - { date: "2024", text: "Became Chief Operating Officer" }
   - { date: "2025", text: "Canadian.lk launched" }
   - { date: null, text: "vettri.life waitlist live" }
 featured: true
 todo:
-  - "Ravana's start year, and your start date as COO"
   - "Any numbers for Canadian.lk or the Vettri waitlist"
 ---
 
@@ -39,4 +40,4 @@ As COO of Ravana Industries, I came up with German.lk and Canadian.lk. Both help
 
 I also designed Vettri, a Tamil panchangam app, from scratch.
 
-Ravana is based in Colombo and has offices in Germany and Canada. Its other companies include Ravana Migration, which runs German.lk, the education platform RiftUni and the Toronto brand agency Brandsitter.
+Ravana was founded in 2023, and I became its COO in 2024. It is based in Colombo, with offices in Germany and Canada. Its other companies include Ravana Migration, which runs German.lk, the education platform RiftUni and the Toronto brand agency Brandsitter.
