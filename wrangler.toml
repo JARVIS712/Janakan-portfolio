@@ -5,3 +5,12 @@ main = "worker/index.ts"
 compatibility_date = "2026-12-01"
 compatibility_flags = ["nodejs_compat", "global_fetch_strictly_public"]
 workers_dev = true
+
+# janakan.xyz and www already go through Cloudflare, so these routes send them to this Worker
+# without touching DNS. The Worker redirects www to janakan.xyz. Delete a route to undo it.
+# Setting them needs a token with Zone > Workers Routes > Edit on janakan.xyz; without it, deploy
+# still uploads the Worker and reports that the routes weren't set.
+routes = [
+  { pattern = "janakan.xyz/*", zone_name = "janakan.xyz" },
+  { pattern = "www.janakan.xyz/*", zone_name = "janakan.xyz" },
+]
