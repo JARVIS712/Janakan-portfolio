@@ -9,14 +9,15 @@ import site from '../data/site.json';
 import { getCompanies } from '../lib/companies';
 import { getImage } from 'astro:assets';
 import portrait from '../assets/photos/portrait.jpg';
-import atWork from '../assets/photos/at-work.jpg';
+// designed in Figma (the "Share image · 1200×630" frame), used as-is so the link preview matches it exactly
+import shareImg from '../assets/share/share.jpg';
 
 interface Props { title?: string; description?: string; bare?: boolean; }
 const { title, description = site.positioning.summary, bare = false } = Astro.props;
 const fullTitle = title ? `${title} · ${site.name}` : `${site.name}: ${site.positioning.headline}`;
 const canonical = new URL(Astro.url.pathname, Astro.site);
-const share = await getImage({ src: atWork, width: 1200, format: 'jpeg' });
-const shareUrl = new URL(share.src, 'https://janakan.xyz').href;
+const shareUrl = new URL(shareImg.src, 'https://janakan.xyz').href;
+const shareAlt = "Janakan Mahendrarajah's face drawn in stars beside a spiral galaxy, with his name, headline and companies";
 const portraitImg = await getImage({ src: portrait, width: 840, format: 'jpeg' });
 // the companies Janakan works at now, with their own websites
 const worksFor = (await getCompanies())
@@ -52,8 +53,13 @@ const jsonLd = {
     <meta property="og:description" content={description} />
     <meta property="og:url" content={canonical} />
     <meta property="og:image" content={shareUrl} />
-    <meta property="og:image:alt" content="Janakan presenting app wireframes to his team" />
+    <meta property="og:image:type" content="image/jpeg" />
+    <meta property="og:image:width" content={String(shareImg.width)} />
+    <meta property="og:image:height" content={String(shareImg.height)} />
+    <meta property="og:image:alt" content={shareAlt} />
     <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content={shareUrl} />
+    <meta name="twitter:image:alt" content={shareAlt} />
     <script type="application/ld+json" set:html={JSON.stringify(jsonLd)} />
   </head>
   <body class:list={{ bare }}>

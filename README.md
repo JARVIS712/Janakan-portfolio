@@ -72,3 +72,7 @@ Also hidden: NCC-1701 on the saucer and at the foot of the "You" panel, a starda
 ## Sitemap
 
 The build writes `/sitemap.xml` for search engines (and `/sitemap-index.xml`, which points to the same list). Every page is in it, with the date its words last changed in git: the files each page reads from are listed at the top of `astro.config.mjs`. `robots.txt` points to it. `/sitemap/` is the same list for people, with every company's website. The workers.dev preview answers with `X-Robots-Tag: noindex`, so only janakan.xyz gets listed.
+
+## Share image
+
+Links to any page show `src/assets/share/share.jpg` (1200×630). It's designed in Figma, in the "Share image · 1200×630" frame of the site's design file. The art layers are renders from the site itself: the star portrait (story step 3) and the spiral galaxy from the gate. To change it, edit the frame, export it as JPG at 1x, re-save it at about quality 86 so it stays near 100 KB (WhatsApp skips previews over about 300 KB), and replace `share.jpg`. The new file gets a new name on build, so LinkedIn and Facebook fetch it fresh for new posts. For links shared before, refresh them in LinkedIn's Post Inspector or Facebook's Sharing Debugger.
