@@ -97,7 +97,7 @@ void main() {
   float spots = smoothstep(0.32, 0.62, fbm(p * 1.7 + vec3(9.0, uTime * 0.01, 0.0)));
   float limb = 0.32 + 0.68 * pow(mu, 0.5);
   vec3 c = mix(uColor, vec3(1.0), uWhite * pow(mu, 1.6));
-  c *= limb * (0.82 + 0.36 * gran) * (1.0 - 0.28 * spots);
+  c *= limb * (0.76 + 0.86 * gran) * (1.0 - 0.48 * spots);
   gl_FragColor = vec4(c * uBright, 1.0);
 }
 `;
@@ -140,16 +140,24 @@ void main() {
   float n = fbm(p * 2.6 + uSeed);
   float t;
   if (uBands > 0.5) {
-    t = 0.5 + 0.5 * sin(p.y * uBands + n * 2.4);
+    float latitude = p.y * uBands + n * 1.38;
+    t = .5 + .35 * sin(latitude) + .15 * cos(4. * latitude + n * 2.);
   } else {
     t = smoothstep(-0.05, 0.12, n);
   }
   vec3 albedo = mix(uA, uB, t);
+  float relief = snoise(p * 17. + uSeed);
+  albedo *= 1. + .17 * relief;
+  if (uBands < .5) {
+    float cloud = smoothstep(.24, .7, fbm(p * 4.1 + 2. * n) + .13*relief);
+    albedo = mix(albedo, vec3(.95,.96,1.), .82 * cloud);
+  }
   float ndl = dot(N, L);
-  float lit = smoothstep(-0.12, 0.75, ndl);
-  vec3 c = albedo * (0.025 + 1.15 * lit) * uLight;
+  float lit = pow(max(0., ndl), .68);
+  vec3 c = albedo * (0.06 + 1.42 * lit) * uLight;
   float rim = pow(1.0 - clamp(dot(N, V), 0.0, 1.0), 3.0);
-  c += uAtmo * rim * (0.15 + 0.85 * smoothstep(-0.35, 0.5, ndl));
+  c += uAtmo * rim * (.19 + 1.45 * smoothstep(-.35, .5, ndl));
+  if (uBands < .5) c += .53 * (1.-t) * uLight * pow(max(0.,dot(reflect(-L,N), V)), 28.) * lit;
   gl_FragColor = vec4(c * uBright, 1.0);
 }
 `;
@@ -158,21 +166,34 @@ const ringFragment = /* glsl */ `
 uniform vec3 uColor;
 uniform float uOpacity;
 uniform float uInner;
+uniform vec3 uStar;
+uniform float uRadius;
+varying vec3 toRing;
+varying vec3 toStar;
 varying vec2 vUv2;
 void main() {
   float r = length(vUv2);
   float t = (r - uInner) / (1.0 - uInner);
   if (t < 0.0 || t > 1.0) discard;
   float bands = 0.55 + 0.45 * sin(t * 48.0) * sin(t * 13.0 + 1.3);
-  float a = bands * smoothstep(0.0, 0.08, t) * smoothstep(1.0, 0.82, t) * uOpacity;
+  float a = bands * smoothstep(0., .08, t) * (1.-smoothstep(.82,1.,t)) * uOpacity;
+  a *= smoothstep(.012,.04,abs(t-.67));
+  vec3 light = normalize(toStar);
+  float shadow = length(cross(toRing,light)) / uRadius;
+  if (dot(toRing,light) < 0.) a *= mix(.08,1.,smoothstep(.94,1.04,shadow));
   gl_FragColor = vec4(uColor, a);
 }
 `;
 const ringVertex = /* glsl */ `
 uniform float uOuter;
+uniform vec3 uStar;
+varying vec3 toRing;
+varying vec3 toStar;
 varying vec2 vUv2;
 void main() {
   vUv2 = position.xy / uOuter;
+  toRing = mat3(modelMatrix) * position;
+  toStar = uStar - modelMatrix[3].xyz;
   gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
 }
 `;
@@ -243,7 +264,7 @@ export class StarSystem implements Body {
     def.planets.forEach((p, i) => {
       orbitR += 0.12 + r() * 0.04;
       const look = LOOKS[(lookOffset + i * 3) % LOOKS.length];
-      const size = 0.022 + r() * 0.02 + (look.bands > 0 ? 0.008 : 0);
+      const size = 0.033 + r() * 0.023 + (look.bands > 0 ? 0.008 : 0);
       const tilt = new THREE.Group();
       tilt.rotation.set((r() - 0.5) * 0.14, 0, (r() - 0.5) * 0.14);
       this.group.add(tilt);
@@ -286,7 +307,7 @@ export class StarSystem implements Body {
         const rm = new THREE.ShaderMaterial({
           vertexShader: ringVertex,
           fragmentShader: ringFragment,
-          uniforms: { uColor: { value: new THREE.Color(look.a).multiplyScalar(0.55) }, uOpacity: { value: 0.4 }, uInner: { value: inner / outer }, uOuter: { value: outer } },
+          uniforms: { uColor: { value: new THREE.Color(look.a).multiplyScalar(0.55) }, uOpacity: { value: 0.4 }, uInner: { value: inner / outer }, uOuter: { value: outer }, uRadius: {value: size}, uStar: {value: this.starWorld} },
           transparent: true,
           depthWrite: false,
           side: THREE.DoubleSide,
@@ -338,10 +359,10 @@ export class StarSystem implements Body {
   private apply() {
     const k = this.fade * this.emph;
     // up close, the wide halo would fill the screen: keep only the inner glow
-    this.sprites.forEach(({ m, base }, i) => (m.opacity = base * k * (i === 0 ? 1 : this.near)));
+    this.sprites.forEach(({ m, base }, i) => (m.opacity = base * k * (i === 0 ? .42 + .58 * this.near : this.near)));
     for (const m of this.orbitMats) m.opacity = 0.16 * k;
-    for (const m of this.ringMats) m.uniforms.uOpacity.value = 0.4 * k;
-    this.starMat.uniforms.uBright.value = 2.4 * (0.35 + 0.65 * this.emph);
+    for (const m of this.ringMats) m.uniforms.uOpacity.value = 0.68 * k;
+    this.starMat.uniforms.uBright.value = (1.55 + .85 * this.near) * (.18 + .82 * this.emph);
     for (const p of this.planets) {
       p.mat.uniforms.uBright.value = 0.3 + 0.7 * this.emph;
       for (const m of p.moons) m.mat.uniforms.uBright.value = 0.3 + 0.7 * this.emph;

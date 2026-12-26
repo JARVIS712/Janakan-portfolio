@@ -1,10 +1,11 @@
 [
-  {"text": "Hi. I’m Janakan.", "shape": "point", "cam": "front", "systems": "hidden", "ms": 3000},
-  {"text": "I started as a designer in Colombo,", "shape": "swirl", "cam": "front", "systems": "hidden", "ms": 3400},
-  {"text": "drawing screens for other people’s companies.", "shape": "portrait", "cam": "front", "systems": "hidden", "ms": 4400},
-  {"text": "But my head was full of ideas…", "shape": "brain", "cam": "brain", "systems": "brain", "ms": 4600},
-  {"text": "…so I started building companies.", "shape": "galaxy", "cam": "form", "systems": "galaxy", "ms": 4200},
-  {"text": "Media. Education. AI. A national design system.", "shape": "galaxy", "cam": "turn", "systems": "galaxy", "labels": "founders", "ms": 3800},
-  {"text": "Each one became a solar system in my galaxy.", "shape": "galaxy", "cam": "overview", "systems": "galaxy", "labels": "all", "ms": 3600},
-  {"text": "Let me show you around.", "shape": "galaxy", "cam": "overview", "systems": "galaxy", "labels": "all", "ms": 2400}
+  {"text": "Hi. I’m Janakan.", "shape": "portrait", "cam": "front", "systems": "hidden", "ms": 2000},
+  {"text": "I started as a designer in Colombo,", "shape": "earth", "cam": "earth", "systems": "hidden", "ms": 2800},
+  {"text": "drawing screens for other people’s companies.", "shape": "screens", "cam": "screens", "systems": "hidden", "ms": 3100},
+  {"text": "But my head was full of ideas…", "shape": "brain", "cam": "brain", "systems": "brain", "ms": 2900},
+  {"text": "…so I started building companies.", "shape": "galaxy", "cam": "form", "systems": "galaxy", "ms": 2500},
+  {"text": "Media. Education. AI. A national design system.", "shape": "galaxy", "cam": "turn", "systems": "galaxy", "labels": "founders", "ms": 4550,
+    "cues": [{"at":0.18,"id":"aama"},{"at":0.98,"id":"ravana-industries"},{"at":1.96,"id":"paperly-academy"},{"at":2.8,"id":"we-are-designers"}]},
+  {"text": "Each one became a solar system in my galaxy.", "shape": "galaxy", "cam": "overview", "systems": "galaxy", "labels": "all", "ms": 3550},
+  {"text": "Let me show you around.", "shape": "galaxy", "cam": "arrival", "systems": "arrival", "ms": 1900}
 ]

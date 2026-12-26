@@ -15,7 +15,7 @@ export interface Shape {
 }
 
 /** Spiral arm winding, shared with the glow and dust shaders. */
-export const ARM_B = 4.2;
+export const ARM_B = 3.25;
 export const ARM_R0 = 0.5;
 export const GALAXY_R = 5.4;
 
@@ -101,19 +101,19 @@ export function galaxyShape(n: number): Shape {
       z = bx * sb + bz * cb;
       y = v.y * rad * 0.6;
       c = pick(bulge);
-      k = 0.5 + 0.5 * Math.exp(-rad / 0.22);
-      size = 0.02 + r() * 0.02;
+      k = 0.26 + 0.5 * Math.exp(-rad / 0.22);
+      size = 0.015 + r() * 0.017;
     } else if (u < 0.885) {
       // disc and arms
       let rad: number;
-      do rad = -Math.log(1 - r()) * 1.62 + 0.22 * r(); while (rad > GALAXY_R);
+      do rad = -Math.log(1 - r()) * 2.08 + 0.22 * r(); while (rad > GALAXY_R);
       // arms fade into a smooth outer disc instead of trailing off as tails
-      const onArm = r() < 0.72 - 0.52 * smooth(3.3, 5.2, rad);
+      const onArm = r() < 0.82 - 0.34 * smooth(3.6, 5.3, rad);
       let th: number;
       if (onArm) {
         const arm = r() < 0.5 ? 0 : Math.PI;
         const width = (0.15 + 0.085 * rad) / Math.max(rad, 0.45);
-        th = arm + ARM_B * Math.log(Math.max(rad, 0.3) / ARM_R0) + g() * width * 1.5;
+        th = arm + ARM_B * Math.log(Math.max(rad, 0.3) / ARM_R0) + g() * width * 1.22;
       } else {
         th = r() * Math.PI * 2;
       }
@@ -124,7 +124,7 @@ export function galaxyShape(n: number): Shape {
       else if (rad < 2.2) c = mix(pick(inner), pick(middle), (rad - 1) / 1.2);
       else if (rad < 3.4) c = mix(pick(middle), pick(outer), (rad - 2.2) / 1.2);
       else c = pick(outer);
-      k = 0.4;
+      k = onArm ? 0.46 : 0.19;
       size = 0.016 + r() * 0.016;
       if (onArm && rad > 1.1 && r() < 0.22) {
         c = pick(young);
@@ -138,7 +138,7 @@ export function galaxyShape(n: number): Shape {
       z = kn[1] + g() * kn[2] * 0.8;
       y = g() * 0.035;
       c = pick(hii);
-      k = 0.5;
+      k = 0.87;
       size = 0.018 + r() * 0.02;
     } else {
       // faint stellar halo
@@ -148,7 +148,7 @@ export function galaxyShape(n: number): Shape {
       y = v.y * rad * 0.75;
       z = v.z * rad;
       c = r() < 0.6 ? lin('#fff0d4') : lin('#dde5ff');
-      k = 0.22;
+      k = 0.09;
       size = 0.014 + r() * 0.012;
     }
     if (r() < 0.004) {
@@ -178,29 +178,68 @@ export function pointShape(n: number): Shape {
   return s;
 }
 
-/* A small face-on spiral (XY plane): the galaxy that turns into Janakan. */
-export function swirlShape(n: number): Shape {
+/** A thin halo of orbital dust around the two-unit globe. */
+export function earthShape(n: number): Shape {
   const r = rng(21);
   const g = gaussFrom(r);
   const s = alloc(n);
   const d = density(n);
-  const core = ['#fff0d2', '#ffe0b0'].map(lin);
-  const arms = ['#b9c8ff', '#a8b8ff', '#d4c8ff', '#eef2ff'].map(lin);
-  const pink = lin('#ff7fb4');
-  const pick = (arr: RGB[]) => arr[Math.floor(r() * arr.length)];
+  const blue = lin('#77caff');
+  const ice = lin('#dbeaff');
   for (let i = 0; i < n; i++) {
-    if (r() < 0.16) {
-      const rad = Math.abs(g()) * 0.32;
-      const th = r() * Math.PI * 2;
-      put(s, i, Math.cos(th) * rad, Math.sin(th) * rad, g() * 0.08, pick(core), 0.55 * d.k, (0.02 + r() * 0.02) * d.s);
-      continue;
-    }
-    let rad: number;
-    do rad = -Math.log(1 - r()) * 0.75 + 0.15; while (rad > 2.7);
-    const arm = Math.floor(r() * 3) * ((Math.PI * 2) / 3);
-    const th = arm + 2.3 * Math.log(rad / 0.3) + (g() * 0.32) / (rad + 0.25);
-    const c = r() < 0.05 ? pink : rad < 0.6 ? mix(pick(core), pick(arms), rad / 0.6) : pick(arms);
-    put(s, i, Math.cos(th) * rad, Math.sin(th) * rad, g() * 0.06, c, 0.5 * d.k, (0.016 + r() * 0.018) * d.s);
+    const th = r() * Math.PI * 2;
+    const rad = 2.02 + Math.abs(g()) * .13 + Math.pow(r(), 12) * .65;
+    put(s, i, Math.cos(th) * rad, Math.sin(th) * rad, g() * .25, r() < .15 ? ice : blue, (.02 + r() * .065) * d.k, .017 * d.s);
+  }
+  return s;
+}
+
+/** Three UI blueprints, drawn in perspective by the same stars as the globe. */
+export function screenShape(n: number): Shape {
+  const s = alloc(n);
+  const d = density(n);
+  const r = rng(60);
+  const g = gaussFrom(r);
+  const ice = lin('#b3deff'), blue = lin('#6798ff'), peach = lin('#ffad72');
+  const lines: [number, number, number, number, number, RGB][] = [];
+  let length = 0;
+  const line = (x: number, y: number, u: number, v: number, color = ice) => {
+    length += Math.hypot(u - x, v - y);
+    lines.push([length, x, y, u, v, color]);
+  };
+  const rect = (x: number, y: number, w: number, h: number, color = ice) => {
+    line(x,y,x+w,y,color); line(x+w,y,x+w,y+h,color);
+    line(x+w,y+h,x,y+h,color); line(x,y+h,x,y,color);
+  };
+  rect(-1.98,-1.34,3.96,2.68);
+  line(-1.98,1,1.98,1);
+  for (let i = 0; i < 3; i++) rect(-1.8 + i*.16,1.14,.05,.05,peach);
+  rect(-1.72,-.09,1.62,.87,blue);
+  line(-1.72,-.09,-.1,.78,blue); line(-1.72,.78,-.1,-.09,blue);
+  for (let i = 0; i < 3; i++) line(.14,.65-i*.17,1.68-i*.21,.65-i*.17);
+  rect(.14,-.09,.71,.23,peach);
+  for (let i = 0; i < 3; i++) {
+    const x = -1.72 + i*1.2;
+    rect(x,-.91,1.03,.55,blue); line(x,-1.1,x+.71,-1.1);
+  }
+  const center = length;
+  for (const dir of [-1,1]) {
+    const x = dir * 3.08 - .65;
+    rect(x,-1.15,1.3,2.48);
+    line(x+.48,1.16,x+.82,1.16);
+    rect(x+.15,.12,1,.83,blue);
+    for (let i = 0; i < 4; i++) line(x+.15,-.05-i*.17,x+1.15-i*.1,-.05-i*.17);
+    rect(x+.15,-.94,1,.2,peach);
+  }
+  for (let i = 0, j = 0; i < n; i++) {
+    const t = length * i / n;
+    while (lines[j][0] < t) j++;
+    const [end,x,y,u,v,c] = lines[j];
+    const k = (end-t) / (end - (j ? lines[j-1][0] : 0));
+    const a = u + (x-u)*k, b = v + (y-v)*k;
+    const side = t > center;
+    const spread = r() < .88 ? .014 : .09;
+    put(s,i,a + spread*g(),b + spread*g(),(side ? .72*(Math.abs(a)-3.08) - .2 : -.12*a) + spread*g(),c,(spread < .02 ? .24 : .08)*d.k,.019*d.s);
   }
   return s;
 }
@@ -253,30 +292,25 @@ export function portraitShape(n: number, img: ImageData): Shape {
     return [tmp.r, tmp.g, tmp.b];
   };
 
+  let lo = 0;
   for (let i = 0; i < n; i++) {
-    const target = r() * total;
-    let lo = 0;
-    let hi = W * H - 1;
-    while (lo < hi) {
-      const mid = (lo + hi) >> 1;
-      if (cdf[mid] < target) lo = mid + 1;
-      else hi = mid;
-    }
+    const target = (i + r()) / n * total;
+    while (lo < cdf.length - 1 && cdf[lo] < target) lo++;
     const pxl = lo;
     const u = ((pxl % W) + r()) / W;
     const v = (Math.floor(pxl / W) + r()) / H;
     const l = L[pxl];
     const x = (u - 0.5) * PORTRAIT_SIZE;
     const y = (0.5 - v) * PORTRAIT_SIZE;
-    const z = (l - 0.25) * 0.9 + g() * 0.05;
+    const z = Math.max(0, 1 - x*x*.58 - (y-.63)**2*.31) * .45 + l*.08 + g()*.012;
 
     // warm, brightened photo colour for skin; cool star colours in the dark areas
     const p = pixel(pxl);
     const boost = 1.9;
     const warm: RGB = [Math.pow(p[0], 0.82) * boost, Math.pow(p[1], 0.86) * boost, Math.pow(p[2], 0.9) * boost];
     const c = mix(mix(cool[Math.floor(r() * 3)], white, 0.15), warm, smooth(0.1, 0.42, l));
-    const sparkle = r() < 0.045;
-    put(s, i, x, y, z, sparkle ? white : c, (sparkle ? 0.7 : 0.3) * d.k, (sparkle ? 0.03 : 0.015 + r() * 0.011) * d.s);
+    const sparkle = r() < 0.007;
+    put(s, i, x, y, z, sparkle ? white : c, (sparkle ? 0.54 : 0.34) * d.k, (sparkle ? 0.03 : 0.025 + r() * 0.009) * d.s);
   }
   return s;
 }
@@ -329,7 +363,7 @@ export function brainShape(n: number): Shape {
       y = py * push;
       z = pz * push + hemi * 0.42;
       c = pal((nz(x * 0.6, y * 0.6, z * 0.6) + 1) / 2);
-      k = 0.3 + ridge * 0.22;
+      k = 0.085 + ridge * 0.09;
     } else if (u < 0.875) {
       // cerebellum, finely striped
       randomDir(g, v);
@@ -339,7 +373,7 @@ export function brainShape(n: number): Shape {
       y = py - 0.62;
       z = v.z * 0.62;
       c = mix(palette[3], palette[0], r());
-      k = 0.34;
+      k = 0.21;
     } else if (u < 0.91) {
       // brain stem
       const t = r();
@@ -347,7 +381,7 @@ export function brainShape(n: number): Shape {
       y = -0.6 - t * 0.8;
       z = g() * 0.08;
       c = lin('#9aa6ff');
-      k = 0.3;
+      k = 0.14;
     } else {
       // inside: soft glow and bright sparks
       randomDir(g, v);
@@ -357,7 +391,7 @@ export function brainShape(n: number): Shape {
       z = v.z * rad * 0.9;
       const spark = r() < 0.14;
       c = spark ? white : pal(r());
-      k = spark ? 0.55 : 0.06;
+      k = spark ? 0.24 : 0.024;
       if (spark) size = 0.028;
     }
     out.set(x, y, z).applyMatrix4(BRAIN_ROT).add(BRAIN_CENTER);

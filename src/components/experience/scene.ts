@@ -2,7 +2,7 @@
  * The 3D galaxy behind the home page.
  *
  * One swarm of stars morphs through the intro story: a galaxy, a single star,
- * a small spiral, Janakan's face, his brain full of tiny solar systems, and
+ * Janakan's face, Earth, interface drawings, his brain full of ideas, and
  * back out into the full galaxy where every company is a solar system.
  * HTML labels are projected on top so every system stays a real, focusable
  * button.
@@ -14,16 +14,17 @@ import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPa
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { MorphStars } from './stars';
-import { galaxyShape, pointShape, swirlShape, portraitShape, brainShape, brainPoint, BRAIN_CENTER, type Shape } from './shapes';
+import { galaxyShape, pointShape, earthShape, screenShape, portraitShape, brainShape, brainPoint, BRAIN_CENTER, type Shape } from './shapes';
+import { Earth, synapses } from './intro';
 import { GalaxyFX } from './galaxy-fx';
 import { StarSystem, Core, Nebula, type Body, type SystemDef } from './systems';
 import { Ship } from './ship';
 import { glowTexture } from './textures';
 
 export type { SystemDef } from './systems';
-export type ShapeKey = 'galaxy' | 'point' | 'swirl' | 'portrait' | 'brain';
-export type CamKey = 'gate' | 'front' | 'brain' | 'form' | 'turn' | 'overview';
-export type SystemsMode = 'hidden' | 'brain' | 'galaxy';
+export type ShapeKey = 'galaxy' | 'point' | 'earth' | 'screens' | 'portrait' | 'brain';
+export type CamKey = 'gate' | 'front' | 'earth' | 'screens' | 'arrival' | 'brain' | 'form' | 'turn' | 'overview';
+export type SystemsMode = 'hidden' | 'brain' | 'galaxy' | 'arrival';
 export type LabelMode = 'none' | 'founders' | 'all';
 
 export interface StoryStep {
@@ -33,6 +34,7 @@ export interface StoryStep {
   cam: CamKey;
   systems: SystemsMode;
   labels?: LabelMode;
+  cues?: {at: number; id: string}[];
 }
 
 interface Pose {
@@ -58,7 +60,7 @@ interface Place {
 
 const DEG = Math.PI / 180;
 const Y = new THREE.Vector3(0, 1, 0);
-const Z = new THREE.Vector3(0, 0, 1);
+
 const ease = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
 const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
 const pose = (target: THREE.Vector3, dist: number, elev: number, azim: number, roll = 0, panX = 0, panY = 0): Pose => ({ target: target.clone(), dist, elev, azim, roll, panX, panY });
@@ -108,6 +110,9 @@ export class GalaxyScene {
   private bloomTarget: Glow = GLOW_PHOTO;
   private stars: MorphStars;
   private fx: GalaxyFX;
+  private earth: Earth;
+  private links?: ReturnType<typeof synapses>;
+  private lit = new Set<string>();
   private fxTarget = 1;
   private fxAngle = 0;
   private systems = new THREE.Group();
@@ -161,14 +166,14 @@ export class GalaxyScene {
 
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance', stencil: false });
     this.renderer.setPixelRatio(this.pr);
-    this.renderer.setClearColor(0x000000, 1);
+    this.renderer.setClearColor(0x010105, 1);
     this.renderer.toneMapping = THREE.NeutralToneMapping;
     this.renderer.toneMappingExposure = 1.0;
 
     // stars of the galaxy (the swarm that morphs through the story)
     this.shapes.galaxy = galaxyShape(this.n);
     this.shapes.point = pointShape(this.n);
-    this.shapes.swirl = swirlShape(this.n);
+
     this.stars = new MorphStars(this.n, this.shapes.galaxy, 'galaxy');
     this.scene.add(this.stars.points);
 
@@ -188,6 +193,8 @@ export class GalaxyScene {
 
     // solar systems, the nebula, the core and the ship
     const glow = glowTexture();
+    this.earth = new Earth(glow);
+    this.scene.add(this.earth.group);
     this.scene.add(this.systems);
     for (const def of defs) {
       const body: Body =
@@ -245,6 +252,7 @@ export class GalaxyScene {
   /** Build the face and the brain in the background, so the story runs smoothly. */
   async prepare() {
     const idle = () => new Promise<void>((r) => ('requestIdleCallback' in window ? requestIdleCallback(() => r(), { timeout: 600 }) : setTimeout(r, 30)));
+    const earth = this.earth.load().catch(() => {});
     try {
       const img = new Image();
       img.src = '/xp/portrait-map.jpg';
@@ -257,14 +265,21 @@ export class GalaxyScene {
       g.drawImage(img, 0, 0);
       this.shapes.portrait = portraitShape(this.n, g.getImageData(0, 0, c.width, c.height));
     } catch {
-      // without the photo, the story shows the spiral instead of the face
+      // Keep the opening star when the portrait fails to load.
     }
     await idle();
-    if (!this.shapes.brain) this.shapes.brain = brainShape(this.n);
+    this.shapes.earth ??= earthShape(this.n);
+    this.shapes.screens ??= screenShape(this.n);
+    this.shapes.brain ??= brainShape(this.n);
+    this.links = synapses(this.shapes.brain);
+    this.scene.add(this.links);
+    await earth;
   }
 
   private shape(key: ShapeKey): { shape: Shape; key: ShapeKey } {
-    if (key === 'portrait' && !this.shapes.portrait) return { shape: this.shapes.swirl!, key: 'swirl' };
+    if (key === 'portrait' && !this.shapes.portrait) return { shape: this.shapes.point!, key: 'point' };
+    if (key === 'earth') this.shapes.earth ??= earthShape(this.n);
+    if (key === 'screens') this.shapes.screens ??= screenShape(this.n);
     if (key === 'brain' && !this.shapes.brain) this.shapes.brain = brainShape(this.n);
     return { shape: this.shapes[key]!, key };
   }
@@ -280,15 +295,21 @@ export class GalaxyScene {
     const O = new THREE.Vector3();
     switch (cam) {
       case 'gate':
-        return m ? pose(O, 16.5, 16 * DEG, -10 * DEG, 58 * DEG, 0, 1.8) : pose(O, 10.8, 17 * DEG, -10 * DEG, 30 * DEG, 0, 1.25);
+        return m ? pose(O, 15.2, 27 * DEG, -12 * DEG, 32 * DEG, 0, 4.15) : pose(O, 10.3, 29 * DEG, -12 * DEG, 17 * DEG, 0, 2.09);
       case 'front':
-        return pose(new THREE.Vector3(0, -0.45, 0), m ? 11.8 : 8.4, 0, 0);
+        return pose(O, m ? 10.6 : 8.7, 0, 0, 0, 0, m ? 1.1 : .59);
+      case 'earth':
+        return pose(O, m ? 9.5 : 7.35, 0, 0, 0, 0, m ? .95 : .7);
+      case 'screens':
+        return pose(O, m ? 16 : 7.3, .08, -.12, -.045, 0, m ? 1.25 : .57);
+      case 'arrival':
+        return pose(O, m ? 19 : 12, 24 * DEG, 0, 0, 0, m ? 2.7 : 1.15);
       case 'brain':
-        return pose(BRAIN_CENTER, m ? 6.8 : 4.6, 6 * DEG, 32 * DEG);
+        return pose(BRAIN_CENTER, m ? 6.8 : 4.8, 6 * DEG, 12 * DEG, 0, 0, .36);
       case 'form':
         return pose(O, m ? 18 : 12, 30 * DEG, -24 * DEG, 0, 0, m ? 1.4 : 0.7);
       case 'turn':
-        return pose(O, m ? 17 : 11.2, 36 * DEG, 14 * DEG, 4 * DEG, 0, m ? 1.4 : 0.7);
+        return pose(O, m ? 19.8 : 12.2, 38 * DEG, 8 * DEG, 2 * DEG, 0, m ? 2.6 : 1.3);
       case 'overview':
       default:
         return pose(O, m ? 21 : 13.8, 38 * DEG, 0, 0, 0, m ? 1.8 : 0.9);
@@ -381,8 +402,12 @@ export class GalaxyScene {
         p1 = def.brain ? brainPoint(...def.brain) : new THREE.Vector3(...def.pos);
         s1 = def.brain ? 0.4 : 0.001;
         f1 = def.brain ? 1 : 0;
-      } else if (mode === 'galaxy') {
-        // the visitor's ship only arrives once the story is over
+      } else if (mode === 'arrival' && def.kind === 'ship') {
+        // Place the ship on the sight line to the core, under the camera.
+        const m = this.narrow;
+        p1 = new THREE.Vector3(0, m ? 2.62 : 1.74, m ? 14.65 : 8.15).applyAxisAngle(Y, -this.stars.spin.angle);
+        s1 = m ? 2.2 : 1.75;
+      } else if (mode === 'galaxy' || mode === 'arrival') {
         const away = def.hidden || (def.kind === 'ship' && this.mode !== 'explore');
         p1 = new THREE.Vector3(...def.pos);
         f1 = away ? 0 : 1;
@@ -425,26 +450,60 @@ export class GalaxyScene {
     this.setPose(this.poseFor('gate'), 0.01);
   }
 
-  applyStep(step: StoryStep) {
+  collapse() {
     this.mode = 'story';
     this.focused = null;
-    const secs = step.ms / 1000;
+    this.labelMode = 'none';
+    this.lit.clear();
+    this.placeSystems('hidden', .38);
+    this.stars.morphTo(this.shapes.point!, 'point', this.reduce ? .01 : .5, { swirl: .17 });
+    this.fxTarget = 0;
+    this.bloomTarget = glowSoft(.6);
+    this.setPose(this.poseFor('front'), .55);
+  }
+
+  applyStep(step: StoryStep, secs: number) {
     const { shape, key } = this.shape(step.shape);
+    const galaxy = key === 'galaxy';
+    this.earth.group.visible = false;
+    if (this.links) this.links.visible = false;
     if (this.stars.current !== key) {
-      const spin =
-        key === 'galaxy' ? { spinAxis: Y, spinSpeed: 0.05 } : key === 'swirl' ? { spinAxis: Z, spinSpeed: 0.32 } : { spinAxis: Y, spinSpeed: 0 };
-      const dur = key === 'point' ? 2.2 : key === 'galaxy' ? 3.2 : key === 'brain' ? 2.8 : 2.4;
-      this.stars.morphTo(shape, key, this.reduce ? 0.01 : dur, { ...spin, spinSpeed: this.reduce ? 0 : spin.spinSpeed, swirl: key === 'galaxy' ? 0.9 : 0.55 });
+      const dur = galaxy ? 1.95 : key === 'portrait' ? .87 : 1.04;
+      this.stars.morphTo(shape, key, this.reduce ? .01 : dur, {
+        spinAxis: Y, spinSpeed: galaxy && !this.reduce ? .046 : 0, swirl: galaxy ? 1.25 : .29,
+      });
     }
-    this.fxTarget = key === 'galaxy' ? 1 : 0;
-    this.bloomTarget = key === 'galaxy' ? GLOW_PHOTO : glowSoft(key === 'portrait' ? 0.45 : key === 'brain' ? 0.6 : key === 'point' ? 1.0 : 0.8);
-    this.setPose(this.poseFor(step.cam), step.cam === 'brain' ? secs + 0.6 : Math.min(secs * 0.95, 3.4));
-    if (step.systems !== this.systemsMode) this.placeSystems(step.systems, step.systems === 'galaxy' ? 3.0 : 1.8);
+    if (step.cam === 'arrival') this.stars.spin.speed = 0;
+    this.fxTarget = galaxy ? 1 : 0;
+    this.bloomTarget = galaxy ? GLOW_PHOTO : glowSoft(key === 'earth' ? .085 : key === 'portrait' ? .15 : .25);
+    this.setPose(this.poseFor(step.cam), Math.min(secs * .91, 3.4));
+    if (step.systems !== this.systemsMode) this.placeSystems(step.systems, galaxy ? 1.75 : .95);
     this.labelMode = step.labels ?? 'none';
+    for (const body of this.bodies.values()) body.setEmphasis(1);
+  }
+
+  storyTime(step: StoryStep, t: number, duration: number) {
+    if (step.shape === 'earth') this.earth.show(t, duration, !this.reduce);
+    if (step.shape === 'brain' && this.links) {
+      this.links.visible = true;
+      const u = this.links.material.uniforms;
+      u.alpha.value = this.reduce ? 1 : THREE.MathUtils.smoothstep(t, .52, 1.13);
+      u.time.value = this.reduce ? 0 : t * .93;
+    }
+    if (step.cues) {
+      const active = step.cues.findLast(cue => t >= cue.at);
+      for (const cue of step.cues) if (t >= cue.at) this.lit.add(cue.id);
+      for (const [id, b] of this.bodies) {
+        const pulse = active?.id === id ? 1 - THREE.MathUtils.smoothstep(t - active.at, 0, .85) : 0;
+        b.setEmphasis(active?.id === id ? 1 + (this.reduce ? 0 : pulse * 1.8) : this.lit.has(id) ? .68 : .23);
+      }
+    }
   }
 
   explore() {
     this.mode = 'explore';
+    this.earth.group.visible = false;
+    if (this.links) this.links.visible = false;
     if (this.stars.current !== 'galaxy') this.stars.morphTo(this.shapes.galaxy!, 'galaxy', this.reduce ? 0.01 : 2.6, { spinAxis: Y, spinSpeed: 0, swirl: 0.9 });
     else this.stars.spin.speed = 0;
     this.fxTarget = 1;
@@ -581,6 +640,7 @@ export class GalaxyScene {
     this.composer.setPixelRatio(this.pr);
     this.composer.setSize(w, h);
     this.stars.setViewport(h * this.pr, this.camera.fov, this.pr);
+    if (this.mode === 'gate') this.setPose(this.poseFor('gate'), 0);
     if (this.focused && this.mode === 'explore') this.focus(this.focused);
   }
 
@@ -598,8 +658,8 @@ export class GalaxyScene {
 
   private frame() {
     this.timer.update();
-    const dt = Math.min(this.timer.getDelta(), this.maxDt);
-    const t = this.timer.getElapsed();
+    const dt = Math.min(this.timer.getDelta(), this.mode === 'story' ? .25 : this.maxDt);
+    const t = this.reduce ? 0 : this.timer.getElapsed();
     this.adapt(dt);
     const moving = !this.reduce;
 
@@ -607,9 +667,12 @@ export class GalaxyScene {
     if (this.stars.current === 'galaxy') this.fxAngle = this.stars.spin.angle;
     this.fx.disc.rotation.y = this.fxAngle;
     const fxNow = this.fx.currentOpacity;
-    const fxRate = this.fxTarget > fxNow ? 0.9 : 2.2;
+    const fxRate = this.fxTarget > fxNow ? 1.35 : 8;
     this.fx.setOpacity(fxNow + (this.fxTarget - fxNow) * (1 - Math.exp(-dt * fxRate)));
     this.fx.update(t, this.pr, this.camera);
+    const dim = this.focused && this.focused !== 'janakan' ? .34 : 1;
+    const opacity = this.stars.material.uniforms.uOpacity;
+    opacity.value += (dim - opacity.value) * (1 - Math.exp(-dt * 3));
     const kb = 1 - Math.exp(-dt * 2);
     const [bs, br, bt] = this.bloomTarget;
     this.bloom.strength += (bs - this.bloom.strength) * kb;
@@ -686,7 +749,7 @@ export class GalaxyScene {
         !b.def.hidden &&
         fade > 0.6 &&
         !(b instanceof Ship && b.away) &&
-        (this.labelMode === 'all' || (this.labelMode === 'founders' && (b.def.founder || b.def.kind === 'core'))) &&
+        (this.labelMode === 'all' || (this.labelMode === 'founders' && this.lit.has(id))) &&
         !this.focused;
       b.group.getWorldPosition(v);
       const depth = v.distanceTo(camPos);
@@ -695,7 +758,7 @@ export class GalaxyScene {
       if (!wanted || behind) {
         el.style.opacity = '0';
         el.style.pointerEvents = 'none';
-        el.tabIndex = wanted ? 0 : -1;
+        el.tabIndex = -1;
         continue;
       }
       const x = (v.x * 0.5 + 0.5) * w;
@@ -736,7 +799,17 @@ export class GalaxyScene {
       }
       this.labelSide.set(L.id, side);
       const lx = Math.min(Math.max(at[side][0], 6), w - lw - 6);
-      const ly = at[side][1];
+      let ly = at[side][1];
+      // In a narrow orbit, reserve another row rather than overlaying two names.
+      if (best > 0) {
+        for (const delta of [-1, 1, -2, 2, -3, 3, -4, 4, -5, 5]) {
+          const y = ly + delta * (lh + 2);
+          if (y >= 6 && y + lh < h - 6 && !taken.some(([a,b,c,d]) => lx < c + 3 && lx + lw + 3 > a && y < d && y + lh > b)) {
+            ly = y;
+            break;
+          }
+        }
+      }
       taken.push([lx, ly, lx + lw, ly + lh]);
       const el = L.el;
       el.classList.toggle('is-flip', side === 'l');
@@ -747,6 +820,9 @@ export class GalaxyScene {
       el.classList.toggle('is-hover', this.hover === L.id);
     }
 
+    // Keep planet names in the part of the sky left uncovered by the detail panel.
+    const right = this.narrow ? w : w - Math.min(576, w * .44);
+    const bottom = this.narrow ? h * .38 : h;
     // Planet labels: each one can sit at one of eight spots around its planet. The planets keep orbiting,
     // so every frame looks for the spots, for all of a system's labels together, that overlap least.
     // Moving a label costs a little, so labels only move when that clearly helps. When two planets pass
@@ -794,11 +870,11 @@ export class GalaxyScene {
         const prev = this.planetSide.get(P.el) ?? 'r';
         return PLANET_SIDES.map((side) => {
           const [ax, ly] = at[side];
-          const lx = Math.min(Math.max(ax, 6), w - lw - 6);
+          const lx = Math.min(Math.max(ax, 6), right - lw - 6);
           const box = [lx, ly, lx + lw, ly + lh];
           let cost = side === prev ? 0 : 60;
-          cost += (Math.max(0, 6 - ax) + Math.max(0, ax + lw - (w - 6))) * lh * 4;
-          cost += (Math.max(0, 6 - ly) + Math.max(0, ly + lh - (h - 6))) * lw * 4;
+          cost += (Math.max(0, 6 - ax) + Math.max(0, ax + lw - (right - 6))) * lh * 4;
+          cost += (Math.max(0, 6 - ly) + Math.max(0, ly + lh - (bottom - 6))) * lw * 4;
           for (const d of discs) cost += hit(box, d);
           return { side, box, cost };
         }).sort((a, b) => a.cost - b.cost);
@@ -838,7 +914,7 @@ export class GalaxyScene {
         const [lx, ly, , ly1] = box;
         // A label hides while it truly overlaps a bigger one that is showing, and comes back once
         // there is clear space again.
-        let tuck = false;
+        let tuck = ly < 0 || ly1 > bottom || lx < 0;
         for (let j = 0; j < i; j++) {
           if (this.tucked.has(items[j].el)) continue;
           const B = boxes[j];

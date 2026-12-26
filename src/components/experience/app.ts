@@ -212,7 +212,12 @@ class Ambience {
     return Promise.race([this.voiceDecoded, new Promise<void>((done) => setTimeout(done, ms))]);
   }
 
-  /** Says one line of the narration after `delay` seconds. Returns how long the line is, or 0 if it can't play. */
+  // Keep motion on the audio clock, including when a browser suspends audio in the background.
+  get clock() {
+    return this.ctx?.currentTime ?? performance.now() / 1000;
+  }
+
+  /** Plays the narration after `delay` seconds. Returns how long the line is, or 0 if it can't play. */
   say(from: number, to: number, delay: number): number {
     if (!this.on || !this.ctx || !this.out || !this.voice) return 0;
     this.hush();
@@ -295,12 +300,13 @@ export function initExperience() {
 
   /* ---------- gate & story ---------- */
 
-  let storyTimer = 0;
+  let storyFrame = 0;
+  let elapsed = () => 0;
   let storyRunning = false;
 
   scene.gate();
   // build the face and the brain while the visitor reads the gate
-  setTimeout(() => void scene.prepare(), 300);
+  const prepared = scene.prepare();
   if (sfx) setTimeout(() => audio.loadSfx(sfx), 700);
   if (hum) setTimeout(() => audio.loadHum(hum), 900);
   if (voice) setTimeout(() => audio.loadVoice(voice.src), 1200);
@@ -327,6 +333,10 @@ export function initExperience() {
       audio.setVolume(level / 100);
       if (hum) audio.loadHum(hum);
       audio.start();
+      if (storyRunning && voice && storyFrame) {
+        const t = elapsed();
+        audio.say(Math.max(0, t), voice.segments.at(-1)![1], Math.max(0, -t));
+      }
     } else {
       audio.stop();
     }
@@ -400,39 +410,63 @@ export function initExperience() {
   async function playStory() {
     const run = ++storyRun;
     storyRunning = true;
-    clearTimeout(storyTimer);
+    cancelAnimationFrame(storyFrame);
+    storyFrame = 0;
     gate.classList.add('is-gone');
+    gate.inert = true;
+    caption.textContent = '';
     storyLayer.hidden = false;
     root.classList.remove('is-explore');
     root.classList.add('is-story');
-    if (voice && audio.on) {
-      audio.loadVoice(voice.src);
-      await audio.voiceReady(2000);
-      if (run !== storyRun || !storyRunning) return;
-    }
-    let i = 0;
-    const step = () => {
+    if (voice && audio.on) audio.loadVoice(voice.src);
+    await Promise.all([
+      audio.voiceReady(2000),
+      Promise.race([prepared, new Promise(resolve => setTimeout(resolve, 1300))]),
+    ]);
+    if (run !== storyRun || !storyRunning) return;
+
+    // One continuous take. Use the same cuts with sound off, even when replaying.
+    let end = 0;
+    const cuts = story.map((s, i) => {
+      end = voice?.segments[i][1] ?? end + s.ms / 1000;
+      return end;
+    });
+    const lead = 0.55;
+    scene.collapse();
+    const start = audio.clock + lead;
+    const wall = performance.now();
+    const playing = voice && audio.say(0, end, lead);
+    elapsed = playing ? () => audio.clock - start : () => (performance.now() - wall) / 1000 - lead;
+    let last = -1;
+    const tick = () => {
       if (!storyRunning || run !== storyRun) return;
-      if (i >= story.length) return enterExplore();
-      const at = i++;
-      const s = story[at];
-      caption.classList.remove('is-in');
-      setTimeout(() => { caption.textContent = s.text; caption.classList.add('is-in'); }, 350);
-      scene.applyStep(s);
-      // the line starts with its caption, and the step lasts until it has been said
-      const line = voice?.segments[at];
-      const said = line ? audio.say(line[0], line[1], 0.35) : 0;
-      storyTimer = window.setTimeout(step, said ? Math.max(s.ms, 350 + said * 1000 + 450) : s.ms);
+      const time = elapsed();
+      if (time >= end + 0.25) return enterExplore();
+      const i = cuts.findIndex(cut => time < cut);
+      if (time >= 0 && i >= 0) {
+        const from = cuts[i - 1] ?? 0;
+        if (last !== i) {
+          last = i;
+          caption.textContent = story[i].text;
+          caption.classList.add('is-in');
+          scene.applyStep(story[i], cuts[i] - from);
+        }
+        scene.storyTime(story[i], time - from, cuts[i] - from);
+        if (cuts[i] - time < 0.14) caption.classList.remove('is-in');
+      }
+      storyFrame = requestAnimationFrame(tick);
     };
-    step();
+    storyFrame = requestAnimationFrame(tick);
   }
 
   function enterExplore() {
     storyRunning = false;
-    clearTimeout(storyTimer);
+    cancelAnimationFrame(storyFrame);
+    storyFrame = 0;
     audio.hush();
     localStorage.setItem(SEEN_KEY, '1');
     gate.classList.add('is-gone');
+    gate.inert = true;
     storyLayer.hidden = true;
     root.classList.remove('is-story');
     caption.classList.remove('is-in');

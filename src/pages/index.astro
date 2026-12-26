@@ -106,7 +106,7 @@ const tour = ['janakan', 'we-are-designers', 'aama', 'ravana-industries', 'paper
     <section class="gate" data-gate aria-labelledby="gate-title">
       <p class="gate__who">{site.name}, founder &amp; COO</p>
       <h1 id="gate-title">Enter my galaxy.</h1>
-      <p class="gate__sub">A short story, about half a minute. Then ask my AI anything about the companies I build.</p>
+      <p class="gate__sub">From designing screens to building companies. Join me for a 23-second tour.</p>
       <button type="button" class="pill pill--big liquid" data-enter>
         <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 8v4h3l4 3V5L6 8H3z" fill="currentColor"/><path d="M13 7.5a3.5 3.5 0 0 1 0 5" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>
         Step in, sound on
@@ -295,6 +295,7 @@ const tour = ['janakan', 'we-are-designers', 'aama', 'ravana-industries', 'paper
   .xp__canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: grab; }
   .xp__canvas:active { cursor: grabbing; }
   [data-ui='explore'] { opacity: 0; pointer-events: none; transition: opacity 1s var(--ease); }
+  .xp:not(.is-explore) [data-ui='explore'], .xp:not(.is-story):not(.is-explore) [data-ui='sound'] { visibility: hidden; }
   .xp.is-explore [data-ui='explore'] { opacity: 1; pointer-events: auto; }
   [data-ui='sound'] { opacity: 0; pointer-events: none; transition: opacity 1s var(--ease); }
   .xp.is-story [data-ui='sound'], .xp.is-explore [data-ui='sound'] { opacity: 1; pointer-events: auto; }
@@ -376,14 +377,14 @@ const tour = ['janakan', 'we-are-designers', 'aama', 'ravana-industries', 'paper
   }
 
   /* ---- gate ---- */
-  .gate { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; padding: 0 1.5rem 7vh; text-align: center; z-index: 4; transition: opacity 1.2s var(--ease); background: radial-gradient(ellipse at 50% 100%, rgb(0 0 0 / 0.75), transparent 60%); }
+  .gate { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; padding: 0 1.5rem 4vh; text-align: center; z-index: 4; transition: opacity .25s var(--ease); background: linear-gradient(transparent 28%, rgb(2 4 13 / 0.36) 50%, rgb(2 4 13 / 0.89)); }
   .gate.is-gone { opacity: 0; pointer-events: none; }
-  .gate__who { font: 500 0.9rem var(--font-body); color: rgb(230 233 245 / 0.75); margin: 0 0 1rem; }
+  .gate__who { font: 500 0.9rem var(--font-body); color: rgb(235 238 255 / 0.94); text-shadow: 0 1px 8px #000; margin: 0 0 .8rem; }
   .gate h1 { font: 300 clamp(2.6rem, 1.8rem + 3vw, 4.4rem)/1.05 var(--font-display); font-variation-settings: 'opsz' 32; letter-spacing: -0.035em; color: #fff; margin: 0 0 1.1rem; }
-  .gate__sub { max-width: 22rem; color: rgb(230 233 245 / 0.72); font-size: 1.05rem; line-height: 1.55; margin: 0 0 2rem; }
+  .gate__sub { max-width: 24rem; text-wrap: balance; color: rgb(230 233 245 / 0.85); font-size: 1.05rem; line-height: 1.55; margin: 0 0 1.5rem; }
   .gate__skip { margin-top: 1rem; background: none; border: 0; color: rgb(230 233 245 / 0.55); font-size: 0.85rem; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
   .gate__skip:hover { color: #fff; }
-  .gate__note { margin: 1.2rem 0 0; max-width: 19rem; font-size: 0.75rem; line-height: 1.45; color: rgb(230 233 245 / 0.5); }
+  .gate__note { margin: 1.2rem 0 0; max-width: 19rem; font-size: 0.75rem; line-height: 1.45; color: rgb(230 233 245 / 0.7); }
   .gate__note a { color: rgb(230 233 245 / 0.8); }
 
   /* ---- pills (drawn as liquid glass) ---- */
@@ -395,10 +396,13 @@ const tour = ['janakan', 'we-are-designers', 'aama', 'ravana-industries', 'paper
 
   /* ---- story ---- */
   .story { position: absolute; inset: 0; z-index: 3; pointer-events: none; }
-  .caption { position: absolute; left: 50%; bottom: 17vh; translate: -50% 0; width: min(90vw, 46rem); text-align: center; margin: 0; font: 300 clamp(1.6rem, 1.1rem + 2vw, 2.7rem)/1.2 var(--font-display); font-variation-settings: 'opsz' 32; letter-spacing: -0.025em; color: #fff; text-shadow: 0 2px 24px #000; opacity: 0; transition: opacity 0.7s var(--ease), translate 0.7s var(--ease); }
+  .caption { position: absolute; left: 50%; bottom: 10vh; text-wrap: balance; translate: -50% 0; width: min(90vw, 46rem); text-align: center; margin: 0; font: 300 clamp(1.6rem, 1.1rem + 2vw, 2.7rem)/1.2 var(--font-display); font-variation-settings: 'opsz' 32; letter-spacing: -0.025em; color: #fff; text-shadow: 0 2px 24px #000; opacity: 0; transition: opacity .14s var(--ease); }
   .caption.is-in { opacity: 1; }
   .story__skip { position: absolute; right: 2rem; bottom: 2rem; pointer-events: auto; background: none; border: 0; color: rgb(230 233 245 / 0.55); font-size: 0.85rem; cursor: pointer; }
   .story__skip:hover { color: #fff; }
+  @media (prefers-reduced-motion: reduce) {
+    .gate, .caption, .nlabel { transition-duration: .1s; }
+  }
 
   /* ---- dock ---- */
   .dock { position: absolute; left: 50%; bottom: 1.6rem; translate: -50% 0; width: min(92vw, 34rem); display: flex; flex-direction: column; align-items: center; gap: 0.9rem; z-index: 3; transition: opacity 1s var(--ease), left 0.8s var(--ease); }
@@ -480,9 +484,19 @@ const tour = ['janakan', 'we-are-designers', 'aama', 'ravana-industries', 'paper
     .panel__back { position: static; margin-bottom: 1rem; }
     .nlabel { font-size: 0.75rem; }
     .gate { padding-bottom: 5vh; }
+    .gate__sub { font-size: 1rem; }
+    .nlabel { padding: .43rem .38rem; }
   }
 
   @media (max-width: 380px) { .topbar__right :global(.topbar__social) { display: none; } }
+
+  @media (max-height: 590px) {
+    .gate { padding-bottom: 3vh; background: linear-gradient(transparent, #02040de8 80%); }
+    .gate h1 { font-size: clamp(2rem, 8vh, 3rem); margin-bottom: .5rem; }
+    .gate__sub, .gate__who { margin-bottom: .55rem; font-size: .9rem; }
+    .gate__note, .gate__skip { margin-top: .5rem; }
+    .caption { bottom: 14vh; font-size: 1.35rem; }
+  }
 
   /* ---- list fallback ---- */
   .fallback { display: none; padding: 6rem 0; }

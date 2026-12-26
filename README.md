@@ -44,14 +44,15 @@ Custom domain: Workers & Pages → janakan-xyz → Settings → Domains & Routes
 
 ## How the home page works
 - `src/components/experience/scene.ts`: the three.js scene: camera moves, story steps, labels, picking.
-- `src/components/experience/shapes.ts`: where the stars go for each story shape (galaxy, swirl, face, brain).
+- `src/components/experience/shapes.ts`: star positions for the galaxy, portrait, globe, wireframes and brain.
+- `src/components/experience/intro.ts`: Earth lighting, the Colombo beacon and neural pulses. The globe uses [Blue Marble](https://science.nasa.gov/svs/blue-marble-a-seamless-image-mosaic-of-the-earth-wms/) imagery courtesy of Reto Stöckli (NASA/GSFC), compressed to WebP.
 - `src/components/experience/stars.ts`: the star particles that morph between shapes on the GPU.
 - `src/components/experience/galaxy-fx.ts`: the galaxy's glow, dust lanes, core, satellite galaxies and sky.
 - `src/components/experience/systems.ts`: the solar systems and the "Now" nebula.
 - `src/components/experience/ship.ts`: the "You" ship, a small Enterprise built from simple shapes, with its warp jump and transporter shimmer.
 - `src/scripts/glass.ts`: the light and press bounce on the liquid-glass buttons.
 - `scripts/portrait-map.mjs`: turns `src/assets/photos/portrait-front.jpg` into `public/xp/portrait-map.jpg`, which the face in the intro is drawn from. Run `node scripts/portrait-map.mjs` after changing the photo.
-- `src/data/story.json`: the intro captions and what the galaxy does at each one.
+- `src/data/story.json`: the intro captions, camera poses and company cues in seconds from the start of the line. Playback follows the audio cuts in `narration.json`, with `ms` as a fallback. Recheck cues after recording a new take.
 - The entire intro uses Janakan’s ElevenLabs voice clone on Eleven v4 with an upbeat delivery and manual pitch and pacing edits. Regenerating the narration replaces this mix.
 - `scripts/narration.mjs`: records the intro narration with ElevenLabs (voice `OkwIrAw0uKLr2HXBuqKZ`, Janakan, cloned voice) into `src/assets/voice/narration.mp3`, and saves where each caption's line starts and ends in `src/data/narration.json`. It needs `ELEVENLABS_API_KEY` in your environment or in `.env`. Run `node scripts/narration.mjs` after editing a caption: until you do, the story plays without the voice.
 - `scripts/sound-effects.mjs`: makes the click sounds with ElevenLabs' sound effects model (`tap`, `open`, `close`, `enter` in `src/assets/sfx/`), trims them and sets their level under the narration. Each sound's description, length and level is at the top of the script. `node scripts/sound-effects.mjs open` makes just one again. They play only while sound is on.

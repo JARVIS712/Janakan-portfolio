@@ -135,6 +135,7 @@ export class Ship implements Body {
   /** Everything that stretches at warp. */
   private rig = new THREE.Group();
   private glows: Glow[] = [];
+  private trails: THREE.Mesh<THREE.ConeGeometry, THREE.ShaderMaterial>[] = [];
   private hull: THREE.MeshStandardMaterial[] = [];
   private windows: THREE.PointsMaterial;
   private flash: THREE.SpriteMaterial;
@@ -258,6 +259,16 @@ export class Ship implements Body {
       this.rig.add(bussard);
       this.addGlow(glow, new THREE.Vector3(at.x, at.y, at.z + 0.262), '#ff4628', 0.12, 1, undefined, side);
       this.addGlow(glow, new THREE.Vector3(at.x, at.y, at.z - 0.275), '#ffffff', 0.045, 1, side > 0 ? 0 : 0.4);
+      const exhaust = new THREE.Mesh(new THREE.ConeGeometry(.021, .48, 16, 1, true), new THREE.ShaderMaterial({
+        transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
+        uniforms: { power: { value: 0 } },
+        vertexShader: `varying float v; void main(){v=uv.y; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+        fragmentShader: `varying float v; uniform float power; void main(){gl_FragColor=vec4(.15,.5,1.6,power*(1.-v)*(1.-v));}`,
+      }));
+      exhaust.position.set(at.x,at.y,at.z-.515);
+      exhaust.rotation.x = -Math.PI/2;
+      this.rig.add(exhaust);
+      this.trails.push(exhaust);
     }
 
     // running lights: red to port, green to starboard, a white beacon on the bridge
@@ -386,6 +397,12 @@ export class Ship implements Body {
       if (g.blink !== undefined) on = Math.sin((time + g.blink) * 3.1) > 0.55 ? 1 : 0.12;
       else if (g.flicker !== undefined && moving) on = 0.84 + 0.16 * Math.sin(time * 9 + g.flicker * 2.1) * Math.sin(time * 5.3 + g.flicker);
       g.m.opacity = g.base * k * on * (1 + 1.6 * charge);
+    }
+    for (const trail of this.trails) {
+      const length = (moving ? .82 + .08 * Math.sin(time * 7) : .82) + charge;
+      trail.scale.y = length;
+      trail.position.z = -.53 - .24 * length;
+      trail.material.uniforms.power.value = k * (.6 + charge);
     }
     this.windows.opacity = k;
     this.stepBeam(dt, k);

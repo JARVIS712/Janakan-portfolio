@@ -4,7 +4,7 @@
  * arms, the bright core, two small satellite galaxies, and the sky behind.
  */
 import * as THREE from 'three';
-import { GLSL_NOISE, rng, gaussFrom } from './noise';
+import { GLSL_NOISE, rng, gaussFrom, noise3D } from './noise';
 import { ARM_B, ARM_R0, GALAXY_R } from './shapes';
 import { glowTexture, smudgeTexture } from './textures';
 
@@ -47,17 +47,18 @@ ${GLSL_NOISE}
 ${DISC}
 void main() {
   float r = length(vP);
-  float arm = pow(0.5 + 0.5 * cos(2.0 * armPhase(vP)), 4.0);
-  float disc = exp(-r / 1.75);
+  float cloud = fbm(vec3(vP * 2.1, 1.3));
+  float arm = pow(.5 + .5 * cos(2. * armPhase(vP) + .68 * cloud), 3.);
+  float disc = exp(-r / 2.05);
   float bulge = exp(-pow(r / 0.4, 2.0)) * 2.0 + exp(-r / 0.6) * 0.4;
-  float mott = 0.72 + 0.4 * fbm(vec3(vP * 1.7, 1.3));
-  float edge = smoothstep(GALAXY_R, GALAXY_R * 0.5, r);
-  float lum = disc * (0.5 + 0.95 * arm * smoothstep(0.4, 1.2, r)) * mott * edge;
-  vec3 core = vec3(1.0, 0.72, 0.42);
+  float mott = .62 + .97 * cloud;
+  float edge = (1. - smoothstep(GALAXY_R * .62, GALAXY_R, r));
+  float lum = disc * (0.25 + 1.6 * arm * smoothstep(0.4, 1.2, r)) * mott * edge;
+  vec3 core = vec3(1.0, 0.55, 0.24);
   vec3 col = mix(core, vec3(1.0, 0.84, 0.68), smoothstep(0.0, 0.9, r));
-  col = mix(col, vec3(0.8, 0.72, 0.95), smoothstep(0.9, 2.4, r));
-  col = mix(col, vec3(0.42, 0.52, 1.0), smoothstep(2.2, 4.4, r));
-  vec3 e = col * lum * 0.6 + core * bulge * 0.62;
+  col = mix(col, vec3(0.33, 0.37, 1.), smoothstep(0.9, 2.4, r));
+  col = mix(col, vec3(0.09, 0.36, 1.0), smoothstep(2.2, 4.4, r));
+  vec3 e = col * max(0.,lum) * 1.16 + core * bulge * .43;
   gl_FragColor = vec4(e * uOpacity, 1.0);
 }
 `;
@@ -74,15 +75,17 @@ ${GLSL_NOISE}
 ${DISC}
 void main() {
   float r = length(vP);
-  float lane = pow(0.5 + 0.5 * cos(2.0 * (armPhase(vP) - 0.15)), 6.0);
+  float grain = fbm(vec3(vP * 4.2, 8.0));
+  float phase = armPhase(vP) - .29 + grain * .47;
+  float lane = pow(.5 + .5 * cos(2. * phase), 8.) + .32 * pow(.5 + .5 * cos(6. * phase), 6.);
   float fil = smoothstep(-0.35, 0.35, fbm(vec3(vP * 2.4, 3.0)));
-  float radial = smoothstep(0.3, 0.95, r) * smoothstep(GALAXY_R * 0.95, GALAXY_R * 0.55, r);
-  float wisps = smoothstep(0.15, 0.65, fbm(vec3(vP * 4.2, 8.0))) * 0.26;
-  float a = (lane * fil * 1.1 + wisps * (0.4 + lane)) * radial;
-  float behind = smoothstep(0.25, -0.25, vSide) * smoothstep(1.7, 0.7, r);
+  float radial = smoothstep(0.3, 0.95, r) * (1. - smoothstep(GALAXY_R * .6, GALAXY_R * .95, r));
+  float wisps = smoothstep(-.03, .68, grain) * .48;
+  float a = (lane * fil * 1.6 + wisps * (0.4 + lane)) * radial;
+  float behind = (1. - smoothstep(-.25, .25, vSide)) * (1. - smoothstep(.7, 1.7, r));
   a *= 1.0 - 0.75 * behind;
   // a little warm light scattered at the lane edges
-  vec3 col = mix(vec3(0.02, 0.01, 0.006), vec3(0.16, 0.07, 0.03), smoothstep(0.55, 0.1, lane) * fil);
+  vec3 col = mix(vec3(.003,.002,.007), vec3(.14,.042,.022), (1. - smoothstep(.1,.55,lane)) * fil);
   gl_FragColor = vec4(col, clamp(a, 0.0, 0.92) * uOpacity);
 }
 `;
@@ -92,13 +95,15 @@ attribute float size;
 attribute float seed;
 uniform float uTime;
 uniform float uPixelRatio;
+uniform float uDisc;
 varying vec3 vColor;
 void main() {
   vec4 mv = modelViewMatrix * vec4(position, 1.0);
   gl_Position = projectionMatrix * mv;
   float tw = 0.86 + 0.14 * sin(uTime * (0.6 + seed * 2.0) + seed * 40.0);
   gl_PointSize = size * uPixelRatio;
-  vColor = color * tw;
+  float center = 1. - smoothstep(.15, .92, length(gl_Position.xy / gl_Position.w));
+  vColor = color * tw * (1. - center * mix(.975, .58, uDisc));
 }
 `;
 const skyFragment = /* glsl */ `
@@ -107,7 +112,7 @@ void main() {
   vec2 c = gl_PointCoord - 0.5;
   float d2 = dot(c, c) * 4.0;
   if (d2 > 1.0) discard;
-  gl_FragColor = vec4(vColor * exp(-d2 * 5.0), 1.0);
+  gl_FragColor = vec4(vColor * (exp(-d2 * 7.) + .07 * exp(-d2 * 2.)), 1.);
 }
 `;
 
@@ -204,13 +209,13 @@ export class GalaxyFX {
     const v = new THREE.Vector3();
     const c = new THREE.Color();
     for (let i = 0; i < skyCount; i++) {
-      v.set(g(), g(), g()).normalize().multiplyScalar(70 + r() * 50);
+      v.set(g(), g(), g()).normalize().multiplyScalar(36 + r() * 105);
       pos.set([v.x, v.y, v.z], i * 3);
       const mag = Math.pow(r(), 5); // most stars are faint
       c.set(pickTemp(r));
-      const k = 0.18 + mag * 2.4;
+      const k = 0.09 + mag * 1.74;
       col.set([c.r * k, c.g * k, c.b * k], i * 3);
-      siz[i] = 1.6 + mag * 4.5;
+      siz[i] = 1.47 + mag * 3.6;
       seed[i] = r();
     }
     const geo = new THREE.BufferGeometry();
@@ -221,7 +226,7 @@ export class GalaxyFX {
     this.skyMat = new THREE.ShaderMaterial({
       vertexShader: skyVertex,
       fragmentShader: skyFragment,
-      uniforms: { uTime: { value: 0 }, uPixelRatio: { value: 1 } },
+      uniforms: { uTime: { value: 0 }, uPixelRatio: { value: 1 }, uDisc: {value: 1} },
       vertexColors: true,
       transparent: true,
       depthWrite: false,
@@ -231,6 +236,32 @@ export class GalaxyFX {
     stars.frustumCulled = false;
     stars.renderOrder = 0;
     this.sky.add(stars);
+
+    // Bake a turbulent cloud once. Offset layers give depth as the camera turns.
+    const noise = noise3D(rng(89));
+    const data = new Uint8Array(256 * 256);
+    for (let i = 0; i < data.length; i++) {
+      const x = (i % 256) / 128 - 1, y = (i >> 8) / 128 - 1;
+      let f = 0;
+      for (let j = 1; j <= 32; j *= 2) f += noise(2*x*j, 2*y*j, j) / j;
+      data[i] = Math.min(255, 84 * Math.pow(Math.max(0, .9 + f) * Math.max(0, 1-x*x-y*y), 2));
+    }
+    const mist = new THREE.DataTexture(data, 256, 256, THREE.RedFormat);
+    mist.magFilter = mist.minFilter = THREE.LinearFilter;
+    mist.needsUpdate = true;
+    for (let i = 0; i < 12; i++) {
+      const a = i * Math.PI / 6;
+      const sheet = new THREE.Mesh(new THREE.PlaneGeometry(105, 42), new THREE.ShaderMaterial({
+        uniforms: { tex: { value: mist }, tint: { value: new THREE.Color(['#537bff','#8152bf','#c96554'][i%3]).multiplyScalar(.043) } },
+        transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+        vertexShader: `varying vec2 v; void main(){v=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+        fragmentShader: `uniform sampler2D tex; uniform vec3 tint; varying vec2 v; void main(){gl_FragColor=vec4(tint*texture2D(tex,v).r,1.);}`,
+      }));
+      sheet.position.set(Math.sin(a)*80, Math.sin(a*3)*24, -Math.cos(a)*80);
+      sheet.lookAt(0,0,0);
+      sheet.rotateZ(.52 * Math.cos(a*2));
+      this.sky.add(sheet);
+    }
 
     // a handful of far-away galaxies
     const smudge = smudgeTexture();
@@ -255,6 +286,7 @@ export class GalaxyFX {
   /** Fade the disc effects in or out (they hide while the stars form a face or a brain). */
   setOpacity(v: number) {
     this.opacity = v;
+    this.skyMat.uniforms.uDisc.value = v;
     this.glowMat.uniforms.uOpacity.value = v;
     this.dustMat.uniforms.uOpacity.value = v;
     for (const { s, base } of this.sprites) s.material.opacity = base * v * (this.core.includes(s) ? this.coreNear : 1);
