@@ -1,47 +1,47 @@
 {
-  "voice": "be5BqjdCBGa7uaJYeTl5",
-  "model": "eleven_multilingual_v2",
-  "format": "mp3_44100_64",
+  "voice": "OkwIrAw0uKLr2HXBuqKZ",
+  "model": "eleven_v4",
+  "format": "mp3_44100_128",
   "segments": [
     {
       "text": "Hi. I’m Janakan.",
       "start": 0,
-      "end": 1.96
+      "end": 1.82
     },
     {
       "text": "I started as a designer in Colombo,",
-      "start": 2.134,
-      "end": 4.584
+      "start": 1.82,
+      "end": 4.45
     },
     {
       "text": "drawing screens for other people’s companies.",
-      "start": 4.584,
-      "end": 7.103
+      "start": 4.45,
+      "end": 7.29
     },
     {
       "text": "But my head was full of ideas…",
-      "start": 7.347,
-      "end": 9.449
+      "start": 7.29,
+      "end": 10.14
     },
     {
       "text": "…so I started building companies.",
-      "start": 9.646,
-      "end": 11.678
+      "start": 10.14,
+      "end": 12.54
     },
     {
       "text": "Media. Education. AI. A national design system.",
-      "start": 11.968,
-      "end": 16.96
+      "start": 12.54,
+      "end": 17.09
     },
     {
       "text": "Each one became a solar system in my galaxy.",
-      "start": 17.413,
-      "end": 20.281
+      "start": 17.09,
+      "end": 20.64
     },
     {
       "text": "Let me show you around.",
-      "start": 20.513,
-      "end": 21.92
+      "start": 20.64,
+      "end": 22.25
     }
   ]
 }
