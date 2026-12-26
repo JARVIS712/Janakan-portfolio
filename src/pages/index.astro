@@ -125,36 +125,8 @@ const tour = ['janakan', 'we-are-designers', 'aama', 'ravana-industries', 'paper
     <!-- top bar -->
     <header class="topbar">
       <a class="wordmark" data-ui="explore" href="/" aria-label={`${site.name}, home`}><Logo aria-hidden="true" /></a>
-      <a class="toplink" data-ui="explore" href="/companies/">Explore</a>
-      <button type="button" class="progress" data-ui="explore" data-map aria-expanded="false" aria-controls="discoveries">
-        <span class="dots" aria-hidden="true">{founderIds.map(id => <i style={`--c:${byId[id].data.starColor}`}></i>)}</span>
-        <span class="progress__text">Discoveries</span>
-        <span data-found>0 / 2</span>
-        <svg viewBox="0 0 12 8" width="11" aria-hidden="true"><path d="m1 1 5 5 5-5" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>
-      </button>
-      <section id="discoveries" aria-label="Discoveries" hidden>
-        <div class="map-title"><h2>Discoveries</h2><button type="button" aria-label="Close discoveries" data-map-close>×</button></div>
-        <p><span data-visited>0</span> of {founderIds.length} companies visited</p>
-        <div class="map-list">
-          {systems.filter(n => n.founder).map(n => (
-            <button type="button" data-visit={n.id} style={`--c:${n.color}`}>
-              <i aria-hidden="true"></i>{n.label}<span></span>
-            </button>
-          ))}
-        </div>
-        {systems.filter(n => n.hidden).map(n => (
-          <button type="button" class="secret" data-visit={n.id} style={`--c:${n.color}`} disabled>
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1C13.7 9.8 14.2 10.3 23 12 14.2 13.7 13.7 14.2 12 23 10.3 14.2 9.8 13.7 1 12 9.8 10.3 10.3 9.8 12 1Z" fill="currentColor"/></svg>
-            <span><b>{n.label}</b><small>{n.id === 'first-light' ? 'Visit all four companies' : 'Finish a guided route'}</small></span>
-            <span class="secret-state">Locked</span>
-          </button>
-        ))}
-      </section>
+      <button type="button" class="panel__back" data-ui="explore" data-back>← Galaxy</button>
       <div class="topbar__right">
-        <div class="topbar__more" data-ui="explore">
-          <SocialLinks variant="icons" class="topbar__social" />
-          <button type="button" class="toplink" data-replay>Intro</button>
-        </div>
         <!-- sound: also shown during the story, so the narration's volume can be set while it plays -->
         <div class="vol" data-vol data-ui="sound">
           <button type="button" class="sound" data-sound data-level="0" aria-pressed="false" aria-label="Sound">
@@ -164,20 +136,56 @@ const tour = ['janakan', 'we-are-designers', 'aama', 'ravana-industries', 'paper
             <input class="vol__range" type="range" min="0" max="100" step="1" value="100" aria-label="Volume" data-volume />
           </div>
         </div>
+        <button type="button" class="menu-toggle" data-ui="explore" data-map aria-expanded="false" aria-controls="discoveries">
+          Menu
+          <svg viewBox="0 0 20 20" width="19" aria-hidden="true"><path d="M1 7H19M1 13H19" stroke="currentColor" stroke-width="1.4"/></svg>
+        </button>
       </div>
+      <nav id="discoveries" aria-label="Portfolio" hidden>
+        <div class="menu-links">
+          <button type="button" data-visit="janakan">About me</button>
+          <button type="button" data-visit="learned">Career</button>
+          <button type="button" data-visit="now">Now</button>
+          <button type="button" data-visit="testimonials">Testimonials</button>
+          <button type="button" data-visit="perks">Perks</button>
+          <button type="button" data-visit="you">Contact</button>
+        </div>
+        <p><a href="/companies/">Companies ↗</a><span><span data-visited>0</span> / {founderIds.length} visited</span></p>
+        <div class="map-list">
+          {systems.filter(n => n.founder).map(n => (
+            <button type="button" data-visit={n.id} style={`--c:${n.color}`}>
+              <i aria-hidden="true"></i>{n.label}<span></span>
+            </button>
+          ))}
+        </div>
+        <p>Discoveries <span data-found>0 / 2</span></p>
+        {systems.filter(n => n.hidden).map(n => (
+          <button type="button" class="secret" data-visit={n.id} style={`--c:${n.color}`} disabled>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1C13.7 9.8 14.2 10.3 23 12 14.2 13.7 13.7 14.2 12 23 10.3 14.2 9.8 13.7 1 12 9.8 10.3 10.3 9.8 12 1Z" fill="currentColor"/></svg>
+            <span><b>{n.label}</b><small>{n.id === 'first-light' ? 'Visit all four companies' : 'Finish a guided route'}</small></span>
+            <span class="secret-state">Locked</span>
+          </button>
+        ))}
+        <div class="menu-footer">
+          <button type="button" data-replay>Replay intro</button>
+          <a href="/sitemap/">Sitemap</a>
+          <SocialLinks variant="icons" />
+        </div>
+      </nav>
     </header>
 
     <!-- gate -->
     <section class="gate" data-gate aria-labelledby="gate-title">
-      <p class="gate__who">{site.name}, founder &amp; COO</p>
-      <h1 id="gate-title">Enter my galaxy.</h1>
-      <p class="gate__sub">From designing screens to building companies. Join me for a 23-second tour.</p>
-      <button type="button" class="pill pill--big liquid" data-enter>
-        <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 8v4h3l4 3V5L6 8H3z" fill="currentColor"/><path d="M13 7.5a3.5 3.5 0 0 1 0 5" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>
-        Step in, sound on
-      </button>
-      <button type="button" class="gate__skip" data-skip-story>Skip the story</button>
-      <p class="gate__note">No cookies. This device only remembers that you’ve seen the story and where you left the volume. Chats aren’t stored. <a href="/privacy/">Privacy</a></p>
+      <h1 id="gate-title">{site.name}</h1>
+      <p class="gate__sub">{site.positioning.eyebrow}</p>
+      <div class="gate__actions">
+        <button type="button" data-enter>
+          <svg viewBox="0 0 12 14" width="11" aria-hidden="true"><path d="M1 1L11 7L1 13Z" fill="currentColor" stroke="currentColor" stroke-linejoin="round"/></svg>
+          <span data-play-label>Play intro</span> <span class="sr-only">with sound</span> <span class="duration">0:23</span>
+        </button>
+        <button type="button" data-skip-story>Explore <span aria-hidden="true">→</span></button>
+      </div>
+      <a href="/privacy/">Privacy</a>
     </section>
 
     <!-- story captions -->
@@ -188,35 +196,38 @@ const tour = ['janakan', 'we-are-designers', 'aama', 'ravana-industries', 'paper
 
     <!-- explore dock -->
     <div class="dock" data-ui="explore">
-      <div class="chat" data-chat hidden>
+      <div id="chat" class="chat" data-chat hidden>
         <div class="chat__log" data-log aria-live="polite"></div>
       </div>
-      <p class="orbit-hint">Select a planet to explore my work</p>
-      <p class="dock__q" data-q>What would you like to explore?</p>
-      <div class="dock__actions">
-        {routes.map((route, i) => (
-          <button type="button" class="topic" data-topic={i}>
-            <svg viewBox="0 0 20 20" aria-hidden="true">
-              {i === 0 && <path d="M8 2Q9 9 16 10Q9 11 8 18Q7 11 1 10Q7 9 8 2ZM16 1V7M13 4H19" />}
-              {i === 1 && <path d="M3 17L5 9L14 2L18 6L11 15L3 17ZM3 17L9 11M12 4L16 8" />}
-              {i === 2 && <><circle cx="10" cy="6" r="3"/><path d="M4 17C4 10 16 10 16 17M3 5Q0 7 3 10M17 5Q20 7 17 10M1 16Q1 13 4 13M19 16Q19 13 16 13" /></>}
-            </svg>{route.title}
+      <button type="button" data-chat-toggle aria-controls="chat" aria-expanded="false" hidden>Show chat</button>
+      <div class="composer">
+        <button type="button" data-tours aria-controls="tour-list" aria-expanded="false">
+          Tours
+          <svg viewBox="0 0 12 8" width="10" aria-hidden="true"><path d="m1 7 5-5 5 5" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>
+        </button>
+        <div id="tour-list" hidden>
+          {routes.map((route, i) => (
+            <button type="button" class="topic" data-topic={i}>
+              <svg viewBox="0 0 20 20" aria-hidden="true">
+                {i === 0 && <path d="M8 2Q9 9 16 10Q9 11 8 18Q7 11 1 10Q7 9 8 2ZM16 1V7M13 4H19" />}
+                {i === 1 && <path d="M3 17L5 9L14 2L18 6L11 15L3 17ZM3 17L9 11M12 4L16 8" />}
+                {i === 2 && <><circle cx="10" cy="6" r="3"/><path d="M4 17C4 10 16 10 16 17M3 5Q0 7 3 10M17 5Q20 7 17 10M1 16Q1 13 4 13M19 16Q19 13 16 13" /></>}
+              </svg>{route.title}
+            </button>
+          ))}
+          <button type="button" class="topic tour-link" data-tour-btn>Full tour →</button>
+        </div>
+        <form class="ask" data-ask>
+          <label class="sr-only" for="ask-input">Ask about Janakan</label>
+          <input id="ask-input" name="q" autocomplete="off" placeholder="Ask Janakan…" maxlength="600" />
+          <button type="button" class="ask__mic" data-mic aria-label="Talk instead of typing" hidden>
+            <svg viewBox="0 0 20 20" aria-hidden="true"><rect x="7" y="2.5" width="6" height="10" rx="3" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M4.5 9.5a5.5 5.5 0 0 0 11 0M10 15v2.5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>
           </button>
-        ))}
-        <button type="button" class="topic tour-link" data-tour-btn>Show me around</button>
-        <button type="button" class="pill pill--ghost liquid" data-chat-toggle hidden>Show the conversation</button>
+          <button type="submit" class="ask__send" aria-label="Send">
+            <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 16V4M5 9l5-5 5 5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
+        </form>
       </div>
-      <form class="ask liquid liquid--field" data-ask>
-        <label class="sr-only" for="ask-input">Ask about Janakan</label>
-        <input id="ask-input" name="q" autocomplete="off" placeholder="Try “Take me to Vettri”" maxlength="600" />
-        <button type="button" class="ask__mic liquid" data-mic aria-label="Talk instead of typing" hidden>
-          <svg viewBox="0 0 20 20" aria-hidden="true"><rect x="7" y="2.5" width="6" height="10" rx="3" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M4.5 9.5a5.5 5.5 0 0 0 11 0M10 15v2.5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>
-        </button>
-        <button type="submit" class="ask__send liquid liquid--tint" aria-label="Send">
-          <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h11M11 6l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
-        </button>
-      </form>
-      <p class="dock__hint" data-hint>Choose a tour, ask a question or tap a star</p>
     </div>
 
     <nav class="route-bar" data-route-bar aria-label="Guided route" hidden>
@@ -229,8 +240,6 @@ const tour = ['janakan', 'we-are-designers', 'aama', 'ravana-industries', 'paper
 
     <!-- side panel -->
     <aside id="panel" class="panel" data-panel aria-live="polite" hidden inert>
-      <button type="button" class="panel__back" data-back>← Pull back</button>
-
       <article data-for="janakan" hidden>
         <Image src={portrait} alt="Janakan Mahendrarajah in a dark blazer" widths={[420, 840]} sizes="(max-width: 760px) 40vw, 14rem" class="panel__photo" loading="lazy" />
         <h2>{site.name}</h2>
@@ -252,11 +261,11 @@ const tour = ['janakan', 'we-are-designers', 'aama', 'ravana-industries', 'paper
         const c = byId[id];
         const d = c.data;
         const m = d.metrics[0];
+        const name = systems.find(n => n.id === id)!.label;
         return (
           <article data-for={id} class="world" style={`--c:${d.starColor}`} hidden>
             <p class="panel__kicker">{d.role.split(' · ')[0]} · {period(c)}</p>
-            <h2>{systems.find(n => n.id === id)!.label}</h2>
-            <p class="panel__lede">{d.tagline}</p>
+            <h2>{name}</h2>
             <section class="gallery" aria-label="Selected work" aria-roledescription="carousel">
               {work[id].map((project, i) => (
                 <figure data-slide={i} hidden={i !== 0}>
@@ -271,20 +280,22 @@ const tour = ['janakan', 'we-are-designers', 'aama', 'ravana-industries', 'paper
                 </figure>
               ))}
               <div class="pager">
-                <span data-count></span>
                 <button type="button" data-step="-1" aria-label="Previous project">←</button>
+                <span data-count></span>
                 <button type="button" data-step="1" aria-label="Next project">→</button>
               </div>
             </section>
             <div class="panel__actions">
-              <button type="button" class="pill pill--blue liquid liquid--tint" data-ask-about={d.name}>Ask about {d.name.split(',')[0]}</button>
-              {d.website && <a class="pill liquid" href={d.website} target="_blank" rel="noopener">Visit {siteHost(d.website)} ↗</a>}
+              <button type="button" data-ask-about={d.name}>Ask about {name}</button>
+              {d.website && <a href={d.website} target="_blank" rel="noopener">Visit {siteHost(d.website)} ↗</a>}
             </div>
-            <div class="panel__body">
+            <details class="panel__body">
+              <summary>Company details</summary>
+              <p>{d.tagline}</p>
               {m && <p class="stat"><strong>{m.value}</strong><span>{m.label}</span></p>}
-              {id === 'aama' && <a class="more" href="/companies/paperly-academy/">Explore our fifth company, Paperly →</a>}
+              {id === 'aama' && <a class="more" href="/companies/paperly-academy/">Explore Paperly →</a>}
               <a class="more" href={`/companies/${id}/`}>Read the full story →</a>
-            </div>
+            </details>
           </article>
         );
       })}
@@ -386,6 +397,7 @@ const tour = ['janakan', 'we-are-designers', 'aama', 'ravana-industries', 'paper
         <li><a href="/now/"><b>Now</b><span>What I’m building right now</span></a></li>
         <li><a href="/perks/"><b>Perks</b><span>Tools I use, with discounts</span></a></li>
         <li><a href="/contact/"><b>Contact</b><span>{site.email}</span></a></li>
+        <li><a href="/sitemap/"><b>Sitemap</b><span>All pages and websites</span></a></li>
       </ol>
     </div>
   </section>
@@ -449,44 +461,47 @@ const tour = ['janakan', 'we-are-designers', 'aama', 'ravana-industries', 'paper
   }
   @media (max-width: 1240px) { .peek { bottom: auto; top: 5.4rem; left: 1.5rem; } }
   .xp__plabels :global(button.plabel) {
-    border: 1px solid #ffffff38; padding: .55rem .8rem; border-radius: 999px;
+    border: 1px solid #ffffff1f; padding: .55rem .8rem; border-radius: 999px;
     background: #090c18cf; color: #eef2fc; cursor: pointer;
     transition: opacity .2s, border-color .2s, background .2s;
   }
   .xp__plabels :global(button.plabel:not([inert])) { pointer-events: auto; }
   .xp__plabels :global(button.plabel[aria-pressed=true]), .xp__plabels :global(button.plabel:hover),
   .xp__plabels :global(button.plabel.is-hover) {
-    border-color: var(--c); color: white; background: color-mix(in srgb, var(--c) 22%, #060917);
+    border-color: var(--c); color: white; background: color-mix(in srgb, var(--c) 14%, #060917);
     box-shadow: 0 0 18px color-mix(in srgb, var(--c) 24%, transparent);
   }
 
   /* ---- top bar ---- */
   .topbar { position: absolute; inset: 0 0 auto; display: flex; align-items: center; gap: 1.6rem; padding: 1.5rem 2rem; z-index: 4; pointer-events: none; }
   .wordmark { display: block; line-height: 0; flex: none; }
-  .wordmark :global(svg) { display: block; height: 28px; width: auto; aspect-ratio: 852 / 132; }
-  .toplink { font: 400 0.88rem var(--font-body); color: rgb(230 233 245 / 0.65); text-decoration: none; background: none; border: 0; cursor: pointer; padding: 0.3rem; }
-  .toplink:hover { color: #fff; }
-  .progress { width: max-content; white-space: nowrap; background: none; border: 0; padding: .65rem; cursor: pointer; position: absolute; left: 50%; translate: -50% 0; display: flex; align-items: center; gap: 0.7rem; font-size: 0.78rem; color: rgb(230 233 245 / 0.6); }
-  .dots { display: flex; gap: 0.55rem; }
-  .dots i { width: 11px; height: 11px; border-radius: 50%; border: 1.2px solid rgb(230 233 245 / 0.55); transition: background 0.4s, border-color 0.4s, box-shadow 0.4s; }
-  .dots i.on, .map-list .on i { background: var(--c); border-color: var(--c); box-shadow: 0 0 10px var(--c); }
-  .progress:hover, .progress[aria-expanded=true] { color: white; }
-  .progress[aria-expanded=true] svg { transform: rotate(180deg); }
-  .progress [data-found] { color: #e5eaff; font-variant-numeric: tabular-nums; }
-  #discoveries, .route-bar {
-    border: 1px solid #dfe6ff30; color: #fff; background: linear-gradient(135deg,#212644ed,#080a19ed);
-    box-shadow: inset 0 1px 0 #fff1, 0 14px 46px #0006; backdrop-filter: blur(24px);
-    -webkit-backdrop-filter: blur(24px); pointer-events: auto;
+  .wordmark :global(svg) { display: block; height: 22px; width: auto; aspect-ratio: 852 / 132; }
+  .xp.has-panel .wordmark, .xp:not(.has-panel) .panel__back, .xp:not(.is-explore) .menu-toggle { display: none; }
+  .topbar__right { display: flex; align-items: center; gap: 1rem; margin-left: auto; }
+  .menu-toggle, .panel__back, [data-chat-toggle], [data-tours], .panel__actions button {
+    font: 500 .9rem var(--font-body); background: none; border: 0; color: #e9ecf7; cursor: pointer; padding: 0; min-height: 44px;
   }
-  #discoveries { position: absolute; top: 4.6rem; left: 50%; translate: -50% 0; width: min(21rem, 92vw); max-height: calc(100dvh - 7rem); overflow: auto; border-radius: 22px; padding: 1.15rem; }
+  .menu-toggle, [data-tours] { display: flex; align-items: center; gap: .65rem; }
+  .menu-toggle:hover, .panel__back:hover, [data-tours]:hover, [data-chat-toggle]:hover { color: white; }
+  .map-list .on i { background: var(--c); }
+  #discoveries, #tour-list, .route-bar, .composer {
+    border: 1px solid #dee5ff30; color: #fff; background: #0b0e1bee;
+    box-shadow: 0 10px 36px #0004; backdrop-filter: blur(22px);
+    -webkit-backdrop-filter: blur(22px); pointer-events: auto;
+  }
+  #discoveries { position: absolute; top: calc(100% - .6rem); right: 2rem; width: min(21rem, 92vw); max-height: calc(100dvh - 7rem); overflow: auto; border-radius: 18px; padding: .8rem 1rem; }
   #discoveries button, .route-bar button, .topic { font-family: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
-  #discoveries { background-color: #0d1020; }
-  .map-title, .map-list button, .secret { display: flex; align-items: center; text-align: left; gap: .7rem; }
-  .map-title { justify-content: space-between; }
-  .map-title h2 { margin: 0; font: 550 1.2rem var(--font-display); letter-spacing: -.02em; }
-  .map-title button { font-size: 1.4rem; width: 2rem; line-height: 1.25; }
+  #discoveries a { color: inherit; text-decoration: none; }
+  #discoveries a:hover, .menu-footer button:hover, .panel__actions :is(a,button):hover { text-decoration: underline; text-underline-offset: .25em; }
+  .menu-links { display: grid; grid-template-columns: 1fr 1fr; border-bottom: 1px solid #d6dcff24; padding-bottom: .65rem; margin-bottom: .8rem; }
+  .menu-links button { text-align: left; border-radius: 8px; padding: 0 .45rem; min-height: 42px; font-size: .92rem; }
+  .menu-links button:hover { background: #fff1 !important; }
+  .menu-footer, #discoveries p { display: flex; align-items: center; justify-content: space-between; }
+  .menu-footer { padding-top: .55rem; margin-top: .65rem; border-top: 1px solid #d6dcff24; font-size: .84rem; color: #d7dcec; }
+  .menu-footer button { font-size: inherit; min-height: 42px; }
+  .map-list button, .secret { display: flex; align-items: center; text-align: left; gap: .7rem; }
   #discoveries p, .secret small, .secret-state { font-size: .76rem; color: #b3bbd3; }
-  #discoveries p { margin: .12rem 0 .6rem; }
+  #discoveries p { margin: .15rem .4rem .5rem; }
   .map-list { margin: 0 0 .8rem; border-bottom: 1px solid #d6dcff24; padding-bottom: .65rem; }
   .map-list button, .secret { width: 100%; min-height: 2.5rem; border-radius: 10px; font-size: .87rem; padding: .42rem .4rem; }
   .map-list button:hover, .secret:enabled:hover { background: #fff1 !important; }
@@ -509,13 +524,9 @@ const tour = ['janakan', 'we-are-designers', 'aama', 'ravana-industries', 'paper
   .route-bar button:disabled { opacity: .38; cursor: default; }
   .route-bar [data-next-stop] { white-space: nowrap; padding: 0 1rem; background: #d6deff; color: #0b1025; font-weight: 550; }
   .route-bar button:enabled:hover { box-shadow: 0 0 0 1px white; }
-  .xp.guiding .dock { display: none; }
-  .topbar__right { margin-left: auto; }
-  .topbar__right, .topbar__more { display: flex; align-items: center; gap: 1.2rem; }
-  .topbar__right :global(.topbar__social) { margin-right: -0.4rem; }
   .panel :global(.panel__social) { margin-top: 1.2rem; }
-  .sound { width: 34px; height: 34px; display: grid; place-items: center; background: none; border: 0; color: rgb(230 233 245 / 0.7); cursor: pointer; }
-  .sound svg { width: 18px; }
+  .sound { width: 44px; height: 44px; display: grid; place-items: center; background: none; border: 0; color: rgb(230 233 245 / 0.7); cursor: pointer; }
+  .sound svg { width: 21px; }
   .sound .wave { transition: opacity 0.2s var(--ease); }
   /* the waves show the level: none when off or at zero, one below half way, two above */
   .sound[data-level='0'] .wave, .sound[data-level='1'] .wave--far { opacity: 0.25; }
@@ -547,20 +558,23 @@ const tour = ['janakan', 'we-are-designers', 'aama', 'ravana-industries', 'paper
   }
 
   /* ---- gate ---- */
-  .gate { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; padding: 0 1.5rem 4vh; text-align: center; z-index: 4; transition: opacity .25s var(--ease); background: linear-gradient(transparent 28%, rgb(2 4 13 / 0.36) 50%, rgb(2 4 13 / 0.89)); }
+  .gate { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; padding: 0 1rem 12dvh; text-align: center; z-index: 4; transition: opacity .25s var(--ease); background: linear-gradient(transparent 33%, #03051255 52%, #030410de); }
   .gate.is-gone { opacity: 0; pointer-events: none; }
-  .gate__who { font: 500 0.9rem var(--font-body); color: rgb(235 238 255 / 0.94); text-shadow: 0 1px 8px #000; margin: 0 0 .8rem; }
-  .gate h1 { font: 300 clamp(2.6rem, 1.8rem + 3vw, 4.4rem)/1.05 var(--font-display); font-variation-settings: 'opsz' 32; letter-spacing: -0.035em; color: #fff; margin: 0 0 1.1rem; }
-  .gate__sub { max-width: 24rem; text-wrap: balance; color: rgb(230 233 245 / 0.85); font-size: 1.05rem; line-height: 1.55; margin: 0 0 1.5rem; }
-  .gate__skip { margin-top: 1rem; background: none; border: 0; color: rgb(230 233 245 / 0.55); font-size: 0.85rem; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
-  .gate__skip:hover { color: #fff; }
-  .gate__note { margin: 1.2rem 0 0; max-width: 19rem; font-size: 0.75rem; line-height: 1.45; color: rgb(230 233 245 / 0.7); }
-  .gate__note a { color: rgb(230 233 245 / 0.8); }
+  .gate h1 { font: 380 clamp(2.4rem, 4.8vw, 4.6rem)/1.03 var(--font-display); font-variation-settings: 'opsz' 32; letter-spacing: -.05em; color: #fff; margin: 0; text-wrap: balance; }
+  .gate__sub { margin: .95rem 0 1.9rem; color: #c1c6d9; font-size: clamp(.88rem, 1.3vw, 1.04rem); }
+  .gate__actions, .gate__actions button { display: flex; align-items: center; }
+  .gate__actions { gap: 1.7rem; }
+  .gate__actions button { gap: .65rem; min-height: 48px; background: none; border: 0; padding: 0; cursor: pointer; font: 500 .94rem var(--font-body); color: #e5e9fb; }
+  .gate__actions [data-enter] { background: #f6f7ff; color: #080b1c; border-radius: 99px; padding: 0 1.25rem; }
+  .duration { font-size: .77rem; color: #575c72; font-variant-numeric: tabular-nums; }
+  .gate__actions [data-skip-story] span { font-size: 1.2rem; }
+  .gate__actions [data-enter]:hover { background: #dce1ff; }
+  .gate > a { position: absolute; right: 1rem; bottom: .65rem; padding: .8rem; font-size: .76rem; text-decoration: none; color: #a0a8bd; }
+  .gate > a:hover, .gate__actions [data-skip-story]:hover { color: white; }
 
   /* ---- pills (drawn as liquid glass) ---- */
   .pill { display: inline-flex; align-items: center; gap: 0.6rem; padding: 0.74rem 1.25rem; border-radius: 999px; color: #fff; font: 500 0.9rem var(--font-body); cursor: pointer; text-decoration: none; }
   .pill svg { width: 18px; }
-  .pill--big { padding: 1.05rem 1.9rem; font-size: 1.02rem; font-weight: 600; }
   .pill--blue { font-weight: 600; color: #060714; }
   .pill[hidden], .ask button[hidden] { display: none; }
 
@@ -575,36 +589,36 @@ const tour = ['janakan', 'we-are-designers', 'aama', 'ravana-industries', 'paper
   }
 
   /* ---- dock ---- */
-  .dock { position: absolute; left: 50%; bottom: 1.6rem; translate: -50% 0; width: min(92vw, 34rem); display: flex; flex-direction: column; align-items: center; gap: 0.9rem; z-index: 3; transition: opacity 1s var(--ease), left 0.8s var(--ease); }
-  .xp.has-panel .dock { left: 32%; }
-  .xp::after { content: ''; position: absolute; inset: auto 0 0; height: 55vh; background: linear-gradient(to top, rgb(0 0 0 / 0.85), transparent); opacity: 0; pointer-events: none; transition: opacity 0.6s; z-index: 2; }
-  .xp.has-chat::after { opacity: 1; }
-  .dock__q { margin: 0; font: 300 clamp(1.5rem, 1.1rem + 1.4vw, 2.2rem)/1.2 var(--font-display); font-variation-settings: 'opsz' 32; letter-spacing: -0.025em; text-align: center; text-shadow: 0 2px 20px #000; }
-  .dock__actions { display: flex; align-items: center; justify-content: center; gap: .45rem; }
-  .topic, .chat__log :global(.fly) { display: inline-flex; align-items: center; gap: .4rem; min-height: 2.55rem; padding: .4rem .85rem; font: 500 .84rem var(--font-body); border-radius: 99px; background: #171b33b8; border: 1px solid #d6def638; transition: background .2s, border-color .2s; }
+  .dock { position: absolute; left: 50%; bottom: 5dvh; translate: -50% 0; width: min(92vw, 31rem); z-index: 3; }
+  .xp.has-panel .dock { display: none; }
+  .xp.has-chat:not(.has-panel)::after { content: ''; position: absolute; inset: auto 0 0; height: 55vh; background: linear-gradient(to top, #000c, transparent); pointer-events: none; z-index: 2; }
+  .composer { position: relative; display: flex; align-items: center; padding: .35rem; border-radius: 99px; background: #101326bd; }
+  .composer:focus-within { border-color: #b8c3ff99; }
+  [data-tours] { padding: 0 1.05rem; font-size: .88rem; }
+  [data-tours][aria-expanded=true] svg { transform: rotate(180deg); }
+  #tour-list { position: absolute; bottom: calc(100% + .7rem); left: 0; width: 13rem; padding: .4rem; border-radius: 16px; }
+  .topic, .chat__log :global(.fly) { display: flex; align-items: center; gap: .8rem; min-height: 44px; padding: .4rem .85rem; font: 500 .88rem var(--font-body); border-radius: 10px; }
+  .topic { width: 100%; }
   .topic svg { width: 1rem; stroke: #c5ccff; stroke-width: 1.45; fill: none; stroke-linejoin: round; stroke-linecap: round; }
-  .topic:hover, .topic:focus-visible, .chat__log :global(.fly:hover) { border-color: #c7cfffaa; background: #39436aa6; }
-  .tour-link { background: none; border-color: transparent; color: #c4c9e5; }
-  .tour-link::after { content: '→'; }
-  .xp.has-chat .topic:not(.tour-link), .xp.has-panel .topic:not(.tour-link) { display: none; }
-  .xp:not(.has-chat):not(.has-panel) [data-chat-toggle]:not([hidden]) { position: absolute; bottom: -.45rem; background: none; box-shadow: none; padding-block: .45rem; border: 0; font-size: .8rem; color: #d7defb; }
-  .xp:not(.has-chat) .dock:has([data-chat-toggle]:not([hidden])) .dock__hint { visibility: hidden; }
-  .xp.discovery .dock { display: none; }
+  .topic:hover, .topic:focus-visible { background: #fff1; }
+  .tour-link { color: #c4c9e5; }
+  [data-chat-toggle] { font-size: .8rem; margin-left: .9rem; color: #d7defb; }
   .xp.discovery .panel__body .pill { margin-bottom: 1.1rem; }
   .xp.discovery .xp__plabels :global(.plabel) { padding: .4rem .55rem; background: #050916b8; border-radius: 20px; }
   .xp.guiding .toast { top: 7.2rem; }
-  .chat__log :global(.fly) { display: flex; width: fit-content; max-width: 100%; margin-top: .65rem; font-size: .84rem; cursor: pointer; color: #e0e5ff; background: #7686f633; }
-  .ask:focus-within { box-shadow: 0 0 0 1px #c7ccff9e, 0 0 35px #8894ff22; }
+  .chat__log :global(.fly) { width: fit-content; max-width: 100%; margin-top: .65rem; cursor: pointer; color: #e0e5ff; background: #7686f633; border: 1px solid #d6def638; }
+  .chat__log :global(.fly:hover) { background: #39436aa6; }
   .xp .nlabel.is-linked { color: white; background: #080b22bd; box-shadow: 0 0 0 1px var(--c); }
-  @media (min-width: 761px) and (max-width: 1020px) { .progress__text { display: none; } }
-  .ask { width: 100%; display: flex; align-items: center; gap: 0.4rem; padding: 0.4rem 0.4rem 0.4rem 1.3rem; border-radius: 999px; }
-  .ask input { flex: 1; min-width: 0; background: none; border: 0; outline: 0; color: #fff; font: 400 1rem var(--font-body); padding: 0.75rem 0; }
-  .ask input::placeholder { color: rgb(230 233 245 / 0.45); }
-  .ask button { flex: none; width: 46px; height: 46px; border-radius: 50%; display: grid; place-items: center; cursor: pointer; }
-  .ask button svg { width: 19px; }
-  .ask__send { color: #060714; }
-  .ask__mic:global(.is-on) { --tint: 123 140 255; --tint-a: 0.4; }
-  .dock__hint { margin: -0.2rem 0 0; font-size: 0.75rem; color: rgb(230 233 245 / 0.45); }
+  .ask { flex: 1; min-width: 0; display: flex; align-items: center; gap: .28rem; }
+  .ask input { flex: 1; min-width: 0; background: none; border: 0; border-left: 1px solid #fff3; outline: 0; color: #fff; font: 400 1rem var(--font-body); padding: .1rem 0 .1rem 1rem; }
+  .ask input::placeholder { color: #a8aec5; }
+  .ask button { flex: none; width: 42px; height: 42px; border: 0; border-radius: 50%; display: grid; place-items: center; cursor: pointer; }
+  .ask button svg { width: 20px; }
+  .ask__send { color: #0b0c1d; background: #eef0fc; }
+  .ask__send:hover { background: #dce1ff; }
+  .ask__mic { color: #c8cce1; background: transparent; }
+  .ask__mic:hover, .ask__mic:global(.is-on) { background: #ffffff1a; color: #fff; }
+  .ask__mic:global(.is-on) { color: #ff949e; }
 
   .chat { width: 100%; max-height: 38vh; overflow: auto; padding: 0.2rem; mask-image: linear-gradient(to bottom, transparent, #000 2.5rem); }
   .chat__log { display: flex; flex-direction: column; gap: 0.7rem; padding-top: 2rem; }
@@ -617,8 +631,6 @@ const tour = ['janakan', 'we-are-designers', 'aama', 'ravana-industries', 'paper
   /* ---- panel ---- */
   .panel { position: absolute; top: 0; right: 0; bottom: 0; width: min(36rem, 44vw); overflow-y: auto; padding: 6.5rem 3rem 4rem; z-index: 3; background: linear-gradient(to right, transparent, rgb(0 0 0 / 0.78) 14%); transition: opacity 0.6s var(--ease), translate 0.6s var(--ease); }
   .panel[hidden] { display: block; opacity: 0; translate: 2rem 0; pointer-events: none; }
-  .panel__back { position: fixed; left: 2rem; top: 5.2rem; background: none; border: 0; color: rgb(230 233 245 / 0.7); font-size: 0.88rem; cursor: pointer; padding: 0.3rem; }
-  .panel__back:hover { color: #fff; }
   .panel__photo { display: block; width: min(13rem, 42vw); height: auto; aspect-ratio: 4 / 5; object-fit: cover; border-radius: 22px; margin: 0 0 1.6rem; box-shadow: 0 0 0 1px rgb(255 255 255 / 0.12), 0 24px 60px -24px rgb(0 0 0 / 0.9); }
   .panel__photo--wide { width: 100%; aspect-ratio: 3 / 2; }
   .panel h2 { font: 600 clamp(2.2rem, 1.6rem + 2vw, 3.4rem)/1.02 var(--font-display); font-variation-settings: 'opsz' 32; letter-spacing: -0.035em; color: #fff; margin: 0 0 1rem; }
@@ -656,48 +668,26 @@ const tour = ['janakan', 'we-are-designers', 'aama', 'ravana-industries', 'paper
     .xp__plabels :global(.plabel small) { white-space: normal; max-width: 11rem; }
     .wordmark :global(svg) { height: 18px; }
     .topbar { padding: 1.1rem 1.1rem; gap: 0.75rem; }
-    .topbar__right, .topbar__more { gap: 0.5rem; }
-    .topbar__right :global(.topbar__social) { flex-wrap: nowrap; gap: 0; margin-right: 0; }
-    .topbar__right :global(.topbar__social a) { width: 30px; }
-    .progress { top: 3.3rem; }
-    #discoveries { top: 5.7rem; }
-    .guiding .progress { display: none; }
+    .topbar__right { gap: .55rem; }
+    #discoveries { right: 4vw; }
     .route-bar:not([hidden]) { top: 3.7rem; left: 50%; bottom: auto; font-size: .78rem; padding: .26rem; gap: .3rem; }
     .route-current { padding-inline: .6rem .15rem; gap: .4rem; }
     .route-bar [data-next-stop] { padding-inline: .72rem; }
-    .xp .dock { gap: .68rem; }
-    .dock__actions { justify-content: center; gap: .35rem; flex-wrap: wrap; }
-    .dock__q { font-size: clamp(1rem, 5.45vw, 1.5rem); }
-    .topic { font-size: .78rem; padding-inline: .65rem; }
-    .topic svg { width: .88rem; }
-    .xp:not(.has-chat):not(.has-panel) .tour-link { position: absolute; bottom: -.5rem; }
-    .xp:not(.has-chat):not(.has-panel) .dock { padding-bottom: 2.25rem; }
-    .xp:not(.has-chat):not(.has-panel) .dock__hint { display: none; }
-    .xp:not(.has-chat):not(.has-panel) .dock__actions:has([data-chat-toggle]:not([hidden])) .tour-link { left: 0; }
-    .xp:not(.has-chat):not(.has-panel) [data-chat-toggle]:not([hidden]) { right: 0; bottom: -.2rem; }
+    .dock { bottom: max(1.3rem, env(safe-area-inset-bottom)); }
+    [data-tours] { padding: 0 .72rem; gap: .45rem; }
+    .ask input { padding-left: .75rem; }
+    .ask input::placeholder { font-size: .9rem; }
     .xp .toast { font-size: .75rem; white-space: nowrap; top: 5.8rem; pointer-events: none; }
-    .ask input::placeholder { font-size: .83rem; }
-    /* on phones the slider drops below the row of dots instead of over it */
-    .vol__pop { top: calc(100% + 1.45rem); }
-    .progress__text { display: inline; }
-    .dock { bottom: 1rem; }
-    .xp.has-panel .dock { opacity: 0; pointer-events: none; }
     .panel { top: auto; left: 0; width: 100%; max-height: 62vh; padding: 2.2rem 1.4rem 3rem; border-radius: 20px 20px 0 0; background: linear-gradient(180deg, rgb(255 255 255 / 0.08), rgb(255 255 255 / 0.02) 28%), rgb(8 9 14 / 0.84); -webkit-backdrop-filter: blur(28px) saturate(1.6); backdrop-filter: blur(28px) saturate(1.6); box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.2), inset 0 0 0 1px rgb(255 255 255 / 0.06), 0 -24px 50px -24px rgb(0 0 0 / 0.8); }
     .panel[hidden] { translate: 0 2rem; }
-    .panel__back { position: static; margin-bottom: 1rem; }
-    .nlabel { font-size: 0.75rem; }
-    .gate { padding-bottom: 5vh; }
-    .gate__sub { font-size: 1rem; }
-    .nlabel { padding: .43rem .38rem; }
+    .nlabel { font-size: .79rem; padding: .5rem .38rem; }
+    .gate h1 { font-size: clamp(2rem, 9.65vw, 3.2rem); }
+    .gate__actions { gap: 1.25rem; }
   }
-
-  @media (max-width: 380px) { .topic svg { display: none; } .topbar__right :global(.topbar__social) { display: none; } }
-
   @media (max-height: 590px) {
-    .gate { padding-bottom: 3vh; background: linear-gradient(transparent, #02040de8 80%); }
-    .gate h1 { font-size: clamp(2rem, 8vh, 3rem); margin-bottom: .5rem; }
-    .gate__sub, .gate__who { margin-bottom: .55rem; font-size: .9rem; }
-    .gate__note, .gate__skip { margin-top: .5rem; }
+    .gate { padding-bottom: 6dvh; background: linear-gradient(transparent, #02040de8 80%); }
+    .gate h1 { font-size: clamp(1.75rem, 8vh, 3rem); }
+    .gate__sub { margin: .6rem 0 .9rem; font-size: .86rem; }
     .caption { bottom: 14vh; font-size: 1.35rem; }
   }
 
@@ -711,29 +701,28 @@ const tour = ['janakan', 'we-are-designers', 'aama', 'ravana-industries', 'paper
   .fallback span { color: var(--ink-3); }
 
   /* Company orbits and project viewer */
-  .orbit-hint, .xp.in-world .dock > :not(.orbit-hint, .dock__actions), .xp.in-world .dock__actions:not(:has(.is-touring)) { display: none; }
-  .xp.in-world .dock { left: calc((100% - min(36rem, 44vw)) / 2); width: auto; pointer-events: none; }
-  .xp.in-world .dock__actions { pointer-events: auto; }
-  .xp.in-world .orbit-hint { display: block; margin: 0; font-size: .85rem; color: #c2c8df; text-align: center; }
   .world { --tint: color-mix(in srgb, var(--c), white 42%); }
   .world .panel__kicker { color: var(--tint); margin-bottom: .6rem; }
-  .world h2 { font-size: clamp(2rem, 3.45vw, 3.2rem); margin-bottom: .65rem; }
-  .world .panel__lede { font-size: 1rem; line-height: 1.45; margin-bottom: 1.4rem; }
+  .world h2 { font-size: clamp(2rem, 3.45vw, 2.65rem); font-weight: 500; margin-bottom: 1.4rem; }
   .gallery { position: relative; container-type: inline-size; margin-bottom: 1.3rem; }
   .gallery figure { margin: 0; animation: arrive .28s ease-out; }
   .shot { display: block; position: relative; border-radius: 15px; overflow: hidden; background: #171924; box-shadow: 0 0 0 1px #ffffff30; }
   .shot img { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; object-position: 50% 35%; transition: transform .35s ease-out; }
   .shot span { position: absolute; bottom: .65rem; right: .65rem; border-radius: 50%; background: #060912bb; color: white; width: 2rem; height: 2rem; display: grid; place-items: center; }
   @media (hover: hover) { .shot:hover img { transform: scale(1.025); } }
-  .gallery h3 { display: flex; align-items: center; padding-right: 8.8rem; min-height: 2.5rem; margin: .85rem 0 .55rem; color: white; font: 550 clamp(1.08rem, 5.3cqi, 1.5rem)/1.1 var(--font-display); letter-spacing: -.025em; }
+  .gallery h3 { display: flex; align-items: center; padding-right: 8.1rem; min-height: 2.5rem; margin: .85rem 0 .55rem; color: white; font: 550 clamp(1.08rem, 5.3cqi, 1.5rem)/1.1 var(--font-display); letter-spacing: -.025em; }
   .gallery p { margin: 0; color: #c2c8d9; font-size: .97rem; line-height: 1.55; }
-  .pager { position: absolute; top: calc(56.25cqi + .85rem); right: 0; display: flex; align-items: center; gap: .45rem; }
-  .pager span { font: .75rem var(--font-mono); color: var(--tint); margin-right: .3rem; }
-  .pager button { width: 2.5rem; height: 2.5rem; border-radius: 50%; background: #ffffff09; color: white; font-size: 1.1rem; border: 1px solid #ffffff40; cursor: pointer; }
-  .pager button:hover { border-color: var(--tint); }
+  .pager { position: absolute; top: calc(56.25cqi + .85rem); right: 0; display: flex; align-items: center; gap: .15rem; }
+  .pager span { font: .75rem var(--font-mono); color: #b9bfd5; }
+  .pager button { width: 2.5rem; height: 2.5rem; border-radius: 50%; background: transparent; color: white; font-size: 1.15rem; border: 0; cursor: pointer; }
+  .pager button:hover { color: var(--tint); background: #ffffff0f; }
+  .world .panel__actions { gap: .1rem 1.3rem; align-items: center; }
+  .world .panel__actions a { color: var(--tint); text-decoration: none; font-size: .9rem; line-height: 2.75rem; }
   .world .more { display: block; }
-  .world .panel__body .more:first-child { margin-top: 0; }
-  .world .panel__body { border-top: 1px solid #ffffff24; margin-top: 1.5rem; padding-top: 1.5rem; }
+  .world .panel__body { border-top: 1px solid #ffffff24; margin-top: 1rem; }
+  .world summary { cursor: pointer; font-size: .88rem; color: #bac1d7; padding: .95rem 0; }
+  .world .stat { display: flex; align-items: baseline; gap: .65rem; }
+  .world .stat strong { font-size: 1.55rem; }
   @keyframes arrive { from { opacity: 0; transform: translateY(6px); } }
   @media (min-width: 761px) {
     .in-world .toast { left: calc((100% - min(36rem, 44vw)) / 2); pointer-events: none; }
@@ -742,18 +731,14 @@ const tour = ['janakan', 'we-are-designers', 'aama', 'ravana-industries', 'paper
   @media (max-width: 760px) {
     .in-world:not(.guiding) .toast { top: 3.7rem; font-size: .75rem; white-space: nowrap; pointer-events: none; }
     .in-world .panel { max-height: 57dvh; padding: 1rem 1.2rem 2rem; }
-    .in-world .panel__back { float: right; margin: -.28rem -.2rem 0 .6rem; font-size: .8rem; color: #fff; }
     .in-world .panel__kicker { font-size: .65rem; line-height: 1.4; }
-    .world h2 { font-size: 1.8rem; }
-    .world .panel__lede { font-size: .88rem; margin-bottom: 1rem; }
+    .world h2 { font-size: 1.8rem; margin-bottom: 1rem; }
     .world .gallery p { font-size: .92rem; }
-    .xp.in-world .dock, .in-world .progress { display: none; }
     .xp__plabels :global(button.plabel) { padding: .5rem .62rem; font-size: .7rem; }
   }
   @media (prefers-reduced-motion: no-preference) {
-    .route-bar, #discoveries, .chat__log :global(.fly) { animation: arrive .22s ease-out; }
+    .route-bar, #discoveries, #tour-list, .chat__log :global(.fly) { animation: arrive .22s ease-out; }
     .in-world .panel:not([hidden]) { animation: arrive .42s .95s backwards; }
-    .xp.in-world .orbit-hint { animation: arrive .3s 1.5s backwards; }
   }
   @media (prefers-reduced-motion: reduce) {
     .peek, .shot img, .dock, .panel, .xp__plabels :global(.plabel) { transition: none; }

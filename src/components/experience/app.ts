@@ -296,7 +296,6 @@ export function initExperience() {
   const chat = $('[data-chat]');
   const log = $('[data-log]');
   const chatToggle = $('[data-chat-toggle]');
-  const question = $('[data-q]');
   const tourBtn = $('[data-tour-btn]');
 
   /* ---------- gate & story ---------- */
@@ -311,7 +310,7 @@ export function initExperience() {
   if (sfx) setTimeout(() => audio.loadSfx(sfx), 700);
   if (hum) setTimeout(() => audio.loadHum(hum), 900);
   if (voice) setTimeout(() => audio.loadVoice(voice.src), 1200);
-  if (localStorage.getItem(SEEN_KEY)) $('[data-enter]').lastChild!.textContent = ' Watch the story again';
+  if (localStorage.getItem(SEEN_KEY)) $('[data-play-label]').textContent = 'Replay intro';
 
   /* ---------- sound & volume ---------- */
 
@@ -479,35 +478,48 @@ export function initExperience() {
 
   $('[data-enter]').addEventListener('click', () => { setSound(true); audio.sfx('enter'); playStory(); });
   $$('[data-skip-story]').forEach((b) => b.addEventListener('click', enterExplore));
-  $('[data-replay]').addEventListener('click', () => { close(); stopTour(); playStory(); });
+  $('[data-replay]').addEventListener('click', () => { closeMenus(); close(); stopTour(); playStory(); });
 
   /* ---------- progress & hidden star ---------- */
 
   const visited = new Set<string>(JSON.parse(sessionStorage.getItem(VISITED_KEY) ?? '[]'));
-  const map = $('#discoveries');
   const mapBtn = $('[data-map]');
   const secrets = $$('.secret');
-  function toggleMap(show: boolean) {
-    map.hidden = !show;
-    if (show) { toast.hidden = true; viewRevision++; }
-    mapBtn.setAttribute('aria-expanded', String(show));
+  const menus = [[mapBtn, $('#discoveries')], [$('[data-tours]'), $('#tour-list')]];
+  function closeMenus() {
+    for (const [button, menu] of menus) {
+      menu.hidden = true;
+      button.setAttribute('aria-expanded', 'false');
+    }
+    scene.traceRoute([]);
   }
-  mapBtn.addEventListener('click', () => toggleMap(map.hidden));
-  $('[data-map-close]').addEventListener('click', () => { toggleMap(false); mapBtn.focus(); });
-  document.addEventListener('pointerdown', e => {
-    if (!map.hidden && !(e.target as Element).closest('#discoveries, [data-map]')) toggleMap(false);
-  });
+  for (const [button, menu] of menus) {
+    button.addEventListener('click', () => {
+      const show = menu.hidden;
+      closeMenus();
+      if (!show) return;
+      toast.hidden = true;
+      viewRevision++;
+      menu.hidden = false;
+      button.setAttribute('aria-expanded', 'true');
+    });
+  }
+  function dismissOutside(e: Event) {
+    const target = e.target as Node;
+    if (menus.some(([button, menu]) => !menu.hidden && !menu.contains(target) && !button.contains(target))) closeMenus();
+  }
+  document.addEventListener('pointerdown', dismissOutside);
+  document.addEventListener('focusin', dismissOutside);
   $$('[data-visit]').forEach(el => el.addEventListener('click', () => {
-    toggleMap(false);
     stopTour();
     stopGuide();
     open(el.dataset.visit!);
+    $('[data-back]').focus({ preventScroll: true });
   }));
 
   function renderProgress() {
     const count = founders.filter(id => visited.has(id)).length;
     $('[data-visited]').textContent = String(count);
-    $$('.dots i').forEach((d, i) => d.classList.toggle('on', visited.has(founders[i])));
     $$('.map-list button').forEach(b => {
       const seen = visited.has(b.dataset.visit!);
       b.classList.toggle('on', seen);
@@ -523,7 +535,7 @@ export function initExperience() {
     });
     const status = unlocked.filter(Boolean).length + ' / ' + secrets.length;
     $('[data-found]').textContent = status;
-    mapBtn.setAttribute('aria-label', 'Discoveries, ' + status + ' unlocked');
+    mapBtn.setAttribute('aria-label', 'Menu, ' + status + ' discoveries unlocked');
     return unlocked[0];
   }
   renderProgress();
@@ -532,7 +544,7 @@ export function initExperience() {
     if (!founders.includes(id) || visited.has(id)) return;
     visited.add(id);
     sessionStorage.setItem(VISITED_KEY, JSON.stringify([...visited]));
-    if (renderProgress()) showToast('First light unlocked · Open Discoveries');
+    if (renderProgress()) showToast('First light unlocked · Open Menu');
   }
 
   let toastTimer = 0;
@@ -573,8 +585,7 @@ export function initExperience() {
 
   function open(id: string) {
     if (!root.classList.contains('is-explore')) return;
-    toggleMap(false);
-    scene.traceRoute([]);
+    closeMenus();
     current = id;
     viewRevision++;
     scene.focus(id);
@@ -610,14 +621,17 @@ export function initExperience() {
     Object.assign(window, { __xp: { scene, story, voice, audio, open, close, enterExplore, playStory } });
   }
   function pullBack() {
+    const restore = current && document.activeElement?.matches(':focus-visible');
     stopTour();
     if (current) audio.sfx('close');
     close();
+    if (restore) (chat.hidden ? mapBtn : input).focus({ preventScroll: true });
   }
   $('[data-back]').addEventListener('click', pullBack);
   addEventListener('keydown', (e) => {
     if (e.key !== 'Escape') return;
-    if (!map.hidden) { toggleMap(false); mapBtn.focus(); }
+    const active = menus.find(([, menu]) => !menu.hidden);
+    if (active) { closeMenus(); active[0].focus(); }
     else pullBack();
   });
 
@@ -643,7 +657,7 @@ export function initExperience() {
     routeBar.hidden = true;
     scene.guiding = false;
     root.classList.remove('guiding');
-    $('[data-back]').textContent = '← Pull back';
+    $('[data-back]').textContent = '← Galaxy';
     if (fromChat) showChat(true);
     fromChat = false;
   }
@@ -656,7 +670,7 @@ export function initExperience() {
         visited.add('interest-tour');
         sessionStorage.setItem(VISITED_KEY, JSON.stringify([...visited]));
         renderProgress();
-        showToast('After class unlocked · Open Discoveries');
+        showToast('After class unlocked · Open Menu');
       }
       pullBack();
       return;
@@ -686,7 +700,7 @@ export function initExperience() {
     routeBar.hidden = plan.keys.length === 1;
     scene.guiding = !routeBar.hidden;
     root.classList.toggle('guiding', scene.guiding);
-    if (fromChat) $('[data-back]').textContent = '← Back to answer';
+    if (fromChat) $('[data-back]').textContent = '← Back to chat';
     goToStop(0);
     if (routeBar.hidden) $('[data-back]').focus({preventScroll: true});
     else next.focus({preventScroll: true});
@@ -716,8 +730,7 @@ export function initExperience() {
     if (!touring) return;
     touring = false;
     clearTimeout(tourTimer);
-    tourBtn.classList.remove('is-touring');
-    tourBtn.textContent = 'Show me around';
+    $('[data-back]').textContent = '← Galaxy';
   }
   function runTour(i = 0) {
     if (!touring) return;
@@ -730,9 +743,9 @@ export function initExperience() {
     stopGuide();
     if (!chat.hidden) showChat(false);
     touring = true;
-    tourBtn.classList.add('is-touring');
-    tourBtn.textContent = 'Stop the tour';
+    $('[data-back]').textContent = '← Stop tour';
     runTour(0);
+    $('[data-back]').focus({ preventScroll: true });
   });
   $('.xp__canvas').addEventListener('pointerdown', stopTour);
 
@@ -818,9 +831,9 @@ export function initExperience() {
     viewRevision++;
     chat.hidden = !show;
     root.classList.toggle('has-chat', show);
-    question.hidden = show;
     chatToggle.hidden = false;
-    chatToggle.textContent = show ? 'Hide the conversation' : 'Show the conversation';
+    chatToggle.setAttribute('aria-expanded', String(show));
+    chatToggle.textContent = show ? 'Hide chat' : 'Show chat';
   }
 
   async function ask(q: string) {
@@ -910,7 +923,6 @@ export function initExperience() {
   if (SR) {
     const mic = $('[data-mic]');
     mic.hidden = false;
-    $('[data-hint]').textContent = 'Choose a tour, type a question or tap the mic';
     let rec: any = null;
     mic.addEventListener('click', () => {
       if (rec) { rec.stop(); return; }

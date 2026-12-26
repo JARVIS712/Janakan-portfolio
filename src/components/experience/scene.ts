@@ -322,7 +322,7 @@ export class GalaxyScene {
     const O = new THREE.Vector3();
     switch (cam) {
       case 'gate':
-        return m ? pose(O, 15.2, 27 * DEG, -12 * DEG, 32 * DEG, 0, 4.15) : pose(O, 10.3, 29 * DEG, -12 * DEG, 17 * DEG, 0, 2.09);
+        return m ? pose(O, 15.2, 27 * DEG, -12 * DEG, 32 * DEG, 0, 2.65) : pose(O, 10.3, 29 * DEG, -12 * DEG, 17 * DEG, 0, 2.09);
       case 'front':
         return pose(O, m ? 10.6 : 8.7, 0, 0, 0, 0, m ? 1.1 : .59);
       case 'earth':
@@ -339,7 +339,7 @@ export class GalaxyScene {
         return pose(O, m ? 19.8 : 12.2, 38 * DEG, 8 * DEG, 2 * DEG, 0, m ? 2.6 : 1.3);
       case 'overview':
       default:
-        return pose(O, m ? 21 : 13.8, 38 * DEG, 0, 0, 0, m ? 1.8 : 0.9);
+        return pose(O, m ? 21 : 13.8, 38 * DEG, 0, 0, 0, m ? .85 : .42);
     }
   }
 
@@ -858,6 +858,7 @@ export class GalaxyScene {
     const h = innerHeight;
     const v = this.tmp;
     const camPos = this.camera.position;
+    const taken: number[][] = [];
     const shown: { id: string; el: HTMLElement; x: number; y: number; off: number; rank: number }[] = [];
     for (const [id, el] of this.labels) {
       const b = this.bodies.get(id)!;
@@ -882,13 +883,23 @@ export class GalaxyScene {
       const x = (v.x * 0.5 + 0.5) * w;
       const y = (-v.y * 0.5 + 0.5) * h;
       const off = Math.min(0.085 * b.group.scale.x * 3.4 * this.pxPerUnit(depth), 60);
+      // Leave room for stars even when their names are hidden.
+      const radius = b.def.kind === 'core' ? Math.max(off, Math.min(w, h) * .085) : off * .6;
+      taken.push([x - radius, y - radius, x + radius, y + radius]);
+      // Keep secondary stars keyboard-accessible without labelling the whole sky at rest.
+      if (this.mode === 'explore' && !b.def.founder && this.hover !== id &&
+          document.activeElement !== el && !this.previewIds.includes(id)) {
+        el.style.opacity = '0';
+        el.style.pointerEvents = 'none';
+        el.tabIndex = 0;
+        continue;
+      }
       shown.push({ id, el, x, y, off, rank: b.def.kind === 'core' ? 0 : b.def.founder ? 1 : 2 });
     }
 
     // Each label takes the first side of its star (keeping last frame's if it still fits) where
     // it stays on screen and covers no other label or star. On a phone the galaxy fills the width.
     shown.sort((a, b) => a.rank - b.rank);
-    const taken: number[][] = shown.map(({ x, y, off }) => [x - off * 0.6, y - off * 0.6, x + off * 0.6, y + off * 0.6]);
     for (const L of shown) {
       const [lw, lh] = this.sizeOf(L.el);
       const at: Record<LabelSide, [number, number]> = {
