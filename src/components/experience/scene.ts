@@ -883,17 +883,19 @@ export class GalaxyScene {
       const x = (v.x * 0.5 + 0.5) * w;
       const y = (-v.y * 0.5 + 0.5) * h;
       const off = Math.min(0.085 * b.group.scale.x * 3.4 * this.pxPerUnit(depth), 60);
-      // Leave room for stars even when their names are hidden.
-      const radius = b.def.kind === 'core' ? Math.max(off, Math.min(w, h) * .085) : off * .6;
-      taken.push([x - radius, y - radius, x + radius, y + radius]);
       // Keep secondary stars keyboard-accessible without labelling the whole sky at rest.
       if (this.mode === 'explore' && !b.def.founder && this.hover !== id &&
           document.activeElement !== el && !this.previewIds.includes(id)) {
+        if (b.def.kind === 'core') {
+          const r = Math.min(w, h) * .065;
+          taken.push([x - r, y - r, x + r, y + r]);
+        }
         el.style.opacity = '0';
         el.style.pointerEvents = 'none';
         el.tabIndex = 0;
         continue;
       }
+      taken.push([x - off * .6, y - off * .6, x + off * .6, y + off * .6]);
       shown.push({ id, el, x, y, off, rank: b.def.kind === 'core' ? 0 : b.def.founder ? 1 : 2 });
     }
 
