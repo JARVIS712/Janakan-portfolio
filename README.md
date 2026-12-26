@@ -73,4 +73,4 @@ Also hidden: NCC-1701 on the saucer and at the foot of the "You" panel, a starda
 
 ## Sitemap
 
-The build writes `/sitemap.xml` for search engines (and `/sitemap-index.xml`, which points to the same list). Every page is in it, with the date its words last changed in git: the files each page reads from are listed at the top of `astro.config.mjs`. `robots.txt` points to it. `/sitemap/` is the same list for people, with every company's website. The workers.dev preview answers with `X-Robots-Tag: noindex`, so only janakan.xyz gets listed.
+Submit `https://janakan.xyz/sitemap-index.xml` to Google Search Console. The HTML sitemap and `robots.txt` point to that index. Astro generates its child files with page URLs and dates from Git history. The source paths for each date are in `astro.config.mjs`. The build also keeps `/sitemap.xml` available for existing readers. Visitors can browse `/sitemap/`. The workers.dev preview sends `X-Robots-Tag: noindex`.

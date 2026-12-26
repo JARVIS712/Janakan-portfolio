@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://janakan.xyz/sitemap.xml
+Sitemap: https://janakan.xyz/sitemap-index.xml
