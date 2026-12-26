@@ -1,3 +1,4 @@
+/// <reference types="@cloudflare/workers-types" />
 /**
  * Cloudflare Worker entry: serves the built Astro site from memory and the /api/chat endpoint.
  * Built by `npm run build:worker`, deployed by `npm run deploy`.
@@ -9,6 +10,8 @@ interface Env {
   ROAR_API_KEY: string;
   ROAR_BASE_URL?: string;
   CHAT_MODEL?: string;
+  PUBLIC_POSTHOG_PROJECT_TOKEN?: string;
+  PUBLIC_POSTHOG_HOST?: string;
 }
 
 const TYPES: Record<string, string> = {
@@ -31,9 +34,9 @@ const TYPES: Record<string, string> = {
 };
 
 const files = site as Record<string, string>;
-const decoded = new Map<string, Uint8Array>();
+const decoded = new Map<string, Uint8Array<ArrayBuffer>>();
 
-function bytes(path: string): Uint8Array | null {
+function bytes(path: string): Uint8Array<ArrayBuffer> | null {
   const b64 = files[path];
   if (b64 === undefined) return null;
   let out = decoded.get(path);
@@ -102,6 +105,17 @@ export default {
     if (request.method !== 'GET' && request.method !== 'HEAD') {
       return new Response('Method not allowed', { status: 405 });
     }
-    return preview(serve(url.pathname, request.method, url.origin), url);
+    const response = preview(serve(url.pathname, request.method, url.origin), url);
+    const { PUBLIC_POSTHOG_PROJECT_TOKEN: token, PUBLIC_POSTHOG_HOST: host } = env;
+    if (response.body && response.headers.get('content-type') === TYPES.html && token?.startsWith('phc_') && host) {
+      // Astro builds without access to Worker bindings. Expose only the two public settings.
+      return new HTMLRewriter().on('html', {
+        element(html) {
+          html.setAttribute('data-posthog-token', token);
+          html.setAttribute('data-posthog-host', host);
+        },
+      }).transform(response);
+    }
+    return response;
   },
 };

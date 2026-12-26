@@ -5,6 +5,8 @@ main = "worker/index.ts"
 compatibility_date = "2026-12-01"
 compatibility_flags = ["nodejs_compat", "global_fetch_strictly_public"]
 workers_dev = true
+# Preserve the public PostHog variables configured on the Worker.
+keep_vars = true
 
 # janakan.xyz and www already go through Cloudflare, so these routes send them to this Worker
 # without touching DNS. The Worker redirects www to janakan.xyz. Delete a route to undo it.

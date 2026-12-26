@@ -28,7 +28,7 @@ The AI chat needs Cloudflare Functions, so in `npm run dev` it shows its offline
 To test it locally: `npm run build:worker && npx wrangler dev` with `ROAR_API_KEY` in a `.dev.vars` file (git-ignored).
 
 ## Analytics
-The production site uses cookieless PostHog analytics. Set `PUBLIC_POSTHOG_PROJECT_TOKEN` and `PUBLIC_POSTHOG_HOST` in the ignored `.env` file or build environment before building. Use the public project token and the ingestion host. Enable cookieless tracking in the project's Web Analytics settings. Analytics stays off without these settings in the build, on preview hosts, or when the browser sends Do Not Track.
+The production site uses cookieless PostHog analytics. The Cloudflare Worker supplies `PUBLIC_POSTHOG_PROJECT_TOKEN` (public project token) and `PUBLIC_POSTHOG_HOST` (ingestion host) at runtime. Wrangler preserves both variables across deployments with `keep_vars = true`. A fresh checkout needs no local analytics settings. Static builds can use the same variables in `.env` as a fallback. Analytics stays off without these settings, on preview hosts, or when the browser sends Do Not Track.
 
 ## Deploy (Cloudflare Worker)
 The whole site is packed into one Worker (`scripts/build-worker.mjs` → `worker/index.ts`), which also serves `/api/chat`.

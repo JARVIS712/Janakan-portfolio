@@ -1,5 +1,5 @@
-const token = import.meta.env.PUBLIC_POSTHOG_PROJECT_TOKEN;
-const host = import.meta.env.PUBLIC_POSTHOG_HOST;
+const token = document.documentElement.dataset.posthogToken ?? import.meta.env.PUBLIC_POSTHOG_PROJECT_TOKEN;
+const host = document.documentElement.dataset.posthogHost ?? import.meta.env.PUBLIC_POSTHOG_HOST;
 
 if (!token || !host) {
   if (import.meta.env.DEV) console.warn('PostHog is off. Set PUBLIC_POSTHOG_PROJECT_TOKEN and PUBLIC_POSTHOG_HOST to configure it.');
