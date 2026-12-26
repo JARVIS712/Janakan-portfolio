@@ -4,7 +4,7 @@ import site from '../data/site.json';
 import { getCollection } from 'astro:content';
 import { getCompanies, period, formatYM, siteHost } from '../lib/companies';
 import type { SystemDef, StoryStep } from '../components/experience/scene';
-import { Image } from 'astro:assets';
+import { getImage, Image } from 'astro:assets';
 import portrait from '../assets/photos/portrait.jpg';
 import atWork from '../assets/photos/at-work.jpg';
 import colombo from '../assets/photos/colombo.jpg';
@@ -23,14 +23,46 @@ const wad = byId['we-are-designers'].data;
 const ravana = byId['ravana-industries'].data;
 const paperly = byId['paperly-academy'].data;
 
+const teamPhoto = await getImage({ src: atWork, width: 960, format: 'webp' });
+const aama = byId.aama.data;
+const aamaArt: Record<string, string> = { 'AAMA News': 'news', 'AAMA Politics': 'politics', AADS: 'aads', 'Janakan Talks': 'talks' };
+// Public website captures, except for the existing team photo for SuperApp.
+const work = {
+  'we-are-designers': [
+    { area: 'SuperApp Government Design System', name: 'SuperApp GDS', image: teamPhoto.src, alt: 'Janakan presenting wireframes to his team', url: wad.website },
+    { area: 'Operations', name: 'Operations', image: '/xp/work/wad.webp', alt: 'We Are Designers homepage', url: wad.website },
+    { area: 'Business development', name: 'Business development', image: '/xp/work/agency.webp', alt: 'Agency portfolio featuring the Wilpattu National Park app', url: 'https://wearedesigners.net/our-work/' },
+    { area: 'Partnerships', name: 'Partnerships', image: '/xp/work/partners.webp', alt: 'We Are Designers agency profile', url: 'https://wearedesigners.net/why-us/' },
+    { area: 'People', name: 'People', image: '/xp/work/people.webp', alt: 'Careers at We Are Designers', url: 'https://wearedesigners.net/careers/' },
+  ].map(p => ({ ...p, summary: wad.planets.find(item => item.area === p.area)!.summary })),
+  aama: aama.products.filter(p => p.name !== 'Paperly').map(p => {
+    const name = p.name.startsWith('Aadhi Digital') ? 'AADS' : p.name;
+    const image = aamaArt[name];
+    if (!image) throw new Error('Missing project preview for ' + name);
+    return { ...p, name, alt: name + ' website', image: '/xp/work/' + image + '.webp' };
+  }),
+  'ravana-industries': ravana.products.map(p => ({
+    ...p, alt: p.name + ' homepage', image: '/xp/work/' + p.name.toLowerCase().replace('.lk', '') + '.webp',
+  })),
+  'paperly-academy': [
+    { area: 'Product', name: 'Past-paper marking', image: '/xp/work/marking.webp', alt: 'Paperly showing where a physics answer lost a mark' },
+    { area: 'Languages', name: 'Languages', image: '/xp/work/language.webp', alt: 'Paperly feedback in English, Tamil and Sinhala' },
+    { area: 'Go-to-market', name: 'Beta launch', image: '/xp/work/paperly.webp', alt: 'Paperly beta waitlist' },
+  ].map(p => ({ ...p, url: paperly.website, summary: paperly.planets.find(item => item.area === p.area)!.summary })),
+};
+const founderIds = Object.keys(work) as (keyof typeof work)[];
+const orbits = (id: keyof typeof work) => work[id].map(({ name }) => ({
+  name, moons: name === 'AADS' ? ['Zoho & ERPNext', 'Web & apps', 'AI integration', 'Managed IT'] : undefined,
+}));
+
 // Every company is a solar system. Planets are what I did there.
 // pos: where it sits in the galaxy. brain: where it glows inside my head during the intro.
 const systems: SystemDef[] = [
   { id: 'janakan', label: 'Janakan Mahendrarajah', kind: 'core', color: '#ffd9a8', pos: [0, 0, 0], size: 1, planets: [] },
-  { id: 'we-are-designers', label: 'We Are Designers', kind: 'star', color: wad.starColor, pos: [2.8, 0.22, 1.4], brain: [0.55, 0.35, 0.55], size: 1.25, founder: true, planets: wad.planets.map((p) => ({ name: p.area === 'SuperApp Government Design System' ? 'SuperApp GDS' : p.area })) },
-  { id: 'aama', label: 'AAMA', kind: 'star', color: byId['aama'].data.starColor, pos: [-3.0, 0.22, 1.0], brain: [-0.45, 0.45, 0.5], size: 1.1, founder: true, planets: [{ name: 'AAMA News' }, { name: 'AAMA Politics' }, { name: 'AADS', moons: ['Zoho & ERPNext', 'Web & apps', 'AI integration', 'Managed IT'] }, { name: 'Janakan Talks' }] },
-  { id: 'ravana-industries', label: 'Ravana Industries', kind: 'star', color: ravana.starColor, pos: [2.0, 0.22, -2.6], brain: [0.15, -0.05, 0.62], size: 1.1, founder: true, planets: ravana.products.map((p) => ({ name: p.name })) },
-  { id: 'paperly-academy', label: 'Paperly.Academy', kind: 'star', color: paperly.starColor, pos: [-1.2, 0.22, 3.0], brain: [0.85, -0.15, 0.4], size: 1, founder: true, planets: [{ name: 'Past-paper marking' }, { name: 'Sinhala · Tamil · English' }, { name: 'Sri Lanka → South Asia' }] },
+  { id: 'we-are-designers', label: 'We Are Designers', kind: 'star', color: wad.starColor, pos: [2.8, 0.22, 1.4], brain: [0.55, 0.35, 0.55], size: 1.25, founder: true, planets: orbits('we-are-designers') },
+  { id: 'aama', label: 'AAMA', kind: 'star', color: byId['aama'].data.starColor, pos: [-3.0, 0.22, 1.0], brain: [-0.45, 0.45, 0.5], size: 1.1, founder: true, planets: orbits('aama') },
+  { id: 'ravana-industries', label: 'Ravana Industries', kind: 'star', color: ravana.starColor, pos: [2.0, 0.22, -2.6], brain: [0.15, -0.05, 0.62], size: 1.1, founder: true, planets: orbits('ravana-industries') },
+  { id: 'paperly-academy', label: 'Paperly.Academy', kind: 'star', color: paperly.starColor, pos: [-1.2, 0.22, 3.0], brain: [0.85, -0.15, 0.4], size: 1, founder: true, planets: orbits('paperly-academy') },
   { id: 'learned', label: 'Where I learned', kind: 'star', color: '#9FC3FF', pos: [4.4, 0.22, -0.6], brain: [-0.75, 0, 0.5], size: 0.95, planets: career.map((c) => ({ name: c.data.name })) },
   { id: 'testimonials', label: 'What people say', kind: 'star', color: '#FF6FAE', pos: [-3.4, 0.22, -2.2], brain: [-0.1, 0.7, 0.35], size: 0.9, planets: testimonials.map((t) => ({ name: t.data.name })) },
   { id: 'perks', label: 'Perks', kind: 'star', color: '#30E0D0', pos: [-0.6, 0.22, -3.8], brain: [0.35, 0.72, 0.2], size: 0.85, planets: perks.map((p) => ({ name: p.data.name })) },
@@ -38,7 +70,6 @@ const systems: SystemDef[] = [
   { id: 'first-light', label: 'First light', kind: 'star', color: '#FF9F43', pos: [5.0, 0.22, 2.8], size: 0.8, hidden: true, planets: [{ name: 'Colour The North' }] },
   { id: 'you', label: 'You', kind: 'ship', color: '#7b8cff', pos: [-6.4, 1.4, -0.4], size: 1, planets: [] },
 ];
-const founderIds = ['we-are-designers', 'aama', 'ravana-industries', 'paperly-academy'];
 
 // The intro story. Captions live in src/data/story.json. The narration is recorded from them by
 // `node scripts/narration.mjs`, and plays only while every caption still matches its recording.
@@ -74,7 +105,13 @@ const tour = ['janakan', 'we-are-designers', 'aama', 'ravana-industries', 'paper
         </button>
       ))}
     </div>
-    <div class="xp__plabels" aria-hidden="true"></div>
+    <div class="xp__plabels" role="group" aria-label="Projects in orbit"></div>
+    {founderIds.map(id => (
+      <div class="peek" data-peek={id} aria-hidden="true" style={`--c:${byId[id].data.starColor}`}>
+        <img src={work[id][0].image} width="132" height="76" alt="" loading="lazy" />
+        <div><b>{systems.find(n => n.id === id)!.label}</b><span>{work[id][0].name} · {work[id].length} planets</span></div>
+      </div>
+    ))}
 
     <!-- top bar -->
     <header class="topbar">
@@ -126,6 +163,7 @@ const tour = ['janakan', 'we-are-designers', 'aama', 'ravana-industries', 'paper
       <div class="chat" data-chat hidden>
         <div class="chat__log" data-log aria-live="polite"></div>
       </div>
+      <p class="orbit-hint">Select a planet to explore my work</p>
       <p class="dock__q" data-q>So, what are you building?</p>
       <div class="dock__actions">
         <button type="button" class="pill liquid" data-tour-btn>Show me around</button>
@@ -145,7 +183,7 @@ const tour = ['janakan', 'we-are-designers', 'aama', 'ravana-industries', 'paper
     </div>
 
     <!-- side panel -->
-    <aside id="panel" class="panel" data-panel aria-live="polite" hidden>
+    <aside id="panel" class="panel" data-panel aria-live="polite" hidden inert>
       <button type="button" class="panel__back" data-back>← Pull back</button>
 
       <article data-for="janakan" hidden>
@@ -170,24 +208,36 @@ const tour = ['janakan', 'we-are-designers', 'aama', 'ravana-industries', 'paper
         const d = c.data;
         const m = d.metrics[0];
         return (
-          <article data-for={id} hidden>
-            {id === 'we-are-designers' && <Image src={atWork} alt="Janakan presenting app wireframes to his team" widths={[560, 1120]} sizes="(max-width: 760px) 90vw, 30rem" class="panel__photo panel__photo--wide" loading="lazy" />}
-            <p class="panel__kicker">{d.role} · {period(c)}</p>
-            <h2>{d.name}</h2>
+          <article data-for={id} class="world" style={`--c:${d.starColor}`} hidden>
+            <p class="panel__kicker">{d.role.split(' · ')[0]} · {period(c)}</p>
+            <h2>{systems.find(n => n.id === id)!.label}</h2>
             <p class="panel__lede">{d.tagline}</p>
-            {m ? <p class="stat"><strong>{m.value}</strong><span>{m.label}</span></p>
-               : <p class="stat"><strong>{d.status === 'building' ? 'Building' : 'Active'}</strong><span>{d.industry}</span></p>}
+            <section class="gallery" aria-label="Selected work" aria-roledescription="carousel">
+              {work[id].map((project, i) => (
+                <figure data-slide={i} hidden={i !== 0}>
+                  <a class="shot" href={project.url} target="_blank" rel="noopener">
+                    <img src={project.image} width="960" height="540" alt={project.alt} loading="lazy" />
+                    <span aria-hidden="true">↗</span>
+                  </a>
+                  <figcaption>
+                    <h3>{project.name}</h3>
+                    <p>{project.summary}</p>
+                  </figcaption>
+                </figure>
+              ))}
+              <div class="pager">
+                <span data-count></span>
+                <button type="button" data-step="-1" aria-label="Previous project">←</button>
+                <button type="button" data-step="1" aria-label="Next project">→</button>
+              </div>
+            </section>
             <div class="panel__actions">
               <button type="button" class="pill pill--blue liquid liquid--tint" data-ask-about={d.name}>Ask about {d.name.split(',')[0]}</button>
               {d.website && <a class="pill liquid" href={d.website} target="_blank" rel="noopener">Visit {siteHost(d.website)} ↗</a>}
             </div>
             <div class="panel__body">
-              {d.planets.length > 0 && (
-                <ul class="planets">{d.planets.map((p) => <li><b>{p.area}</b><span>{p.summary}</span></li>)}</ul>
-              )}
-              {d.products.length > 0 && (
-                <ul class="planets">{d.products.map((p) => <li><b>{p.url ? <a href={p.url} target="_blank" rel="noopener">{p.name} ↗</a> : p.name}</b><span>{p.summary.startsWith('TODO') ? 'Details coming soon.' : p.summary}</span></li>)}</ul>
-              )}
+              {m && <p class="stat"><strong>{m.value}</strong><span>{m.label}</span></p>}
+              {id === 'aama' && <a class="more" href="/companies/paperly-academy/">Explore our fifth company, Paperly →</a>}
               <a class="more" href={`/companies/${id}/`}>Read the full story →</a>
             </div>
           </article>
@@ -327,6 +377,30 @@ const tour = ['janakan', 'we-are-designers', 'aama', 'ravana-industries', 'paper
   .xp__plabels :global(.plabel.is-flip) { text-align: right; }
   .xp__plabels :global(.plabel.is-stack) { text-align: center; }
   .xp__plabels :global(.plabel.is-tucked) { transition-duration: 0.25s; }
+
+  .peek {
+    position: absolute; bottom: 2rem; left: 2rem; pointer-events: none; display: flex; align-items: center; gap: .9rem;
+    padding: .55rem 1.2rem .55rem .55rem; background: #090d19e6; border: 1px solid #ffffff2b;
+    border-radius: 16px; opacity: 0; transform: translateY(6px); transition: opacity .18s, transform .22s ease-out;
+  }
+  .peek img { width: 6rem; height: 3.6rem; object-fit: cover; border-radius: 10px; }
+  .peek b { font: 550 1rem var(--font-display); }
+  .peek span { display: block; margin-top: .35rem; color: color-mix(in srgb, var(--c), white 49%); font-size: .78rem; }
+  @media (hover: hover) and (min-width: 761px) {
+    .xp.is-explore:not(.has-panel) .peek.is-active { opacity: 1; transform: none; }
+  }
+  @media (max-width: 1240px) { .peek { bottom: auto; top: 5.4rem; left: 1.5rem; } }
+  .xp__plabels :global(button.plabel) {
+    border: 1px solid #ffffff38; padding: .55rem .8rem; border-radius: 999px;
+    background: #090c18cf; color: #eef2fc; cursor: pointer;
+    transition: opacity .2s, border-color .2s, background .2s;
+  }
+  .xp__plabels :global(button.plabel:not([inert])) { pointer-events: auto; }
+  .xp__plabels :global(button.plabel[aria-pressed=true]), .xp__plabels :global(button.plabel:hover),
+  .xp__plabels :global(button.plabel.is-hover) {
+    border-color: var(--c); color: white; background: color-mix(in srgb, var(--c) 22%, #060917);
+    box-shadow: 0 0 18px color-mix(in srgb, var(--c) 24%, transparent);
+  }
 
   /* ---- top bar ---- */
   .topbar { position: absolute; inset: 0 0 auto; display: flex; align-items: center; gap: 1.6rem; padding: 1.5rem 2rem; z-index: 4; pointer-events: none; }
@@ -506,6 +580,56 @@ const tour = ['janakan', 'we-are-designers', 'aama', 'ravana-industries', 'paper
   .fallback a { display: flex; justify-content: space-between; gap: 1rem; flex-wrap: wrap; padding: 1.2rem 0; border-bottom: 1px solid var(--line); text-decoration: none; }
   .fallback b { color: var(--ink); font-family: var(--font-display); font-variation-settings: 'opsz' 32; font-size: var(--step-1); font-weight: 500; }
   .fallback span { color: var(--ink-3); }
+
+  /* Company orbits and project viewer */
+  .orbit-hint, .xp.in-world .dock > :not(.orbit-hint, .dock__actions), .xp.in-world .dock__actions:not(:has(.is-touring)) { display: none; }
+  .xp.in-world .dock { left: calc((100% - min(36rem, 44vw)) / 2); width: auto; pointer-events: none; }
+  .xp.in-world .dock__actions { pointer-events: auto; }
+  .xp.in-world .orbit-hint { display: block; margin: 0; font-size: .85rem; color: #c2c8df; text-align: center; }
+  .world { --tint: color-mix(in srgb, var(--c), white 42%); }
+  .world .panel__kicker { color: var(--tint); margin-bottom: .6rem; }
+  .world h2 { font-size: clamp(2rem, 3.45vw, 3.2rem); margin-bottom: .65rem; }
+  .world .panel__lede { font-size: 1rem; line-height: 1.45; margin-bottom: 1.4rem; }
+  .gallery { position: relative; container-type: inline-size; margin-bottom: 1.3rem; }
+  .gallery figure { margin: 0; animation: arrive .28s ease-out; }
+  .shot { display: block; position: relative; border-radius: 15px; overflow: hidden; background: #171924; box-shadow: 0 0 0 1px #ffffff30; }
+  .shot img { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; object-position: 50% 35%; transition: transform .35s ease-out; }
+  .shot span { position: absolute; bottom: .65rem; right: .65rem; border-radius: 50%; background: #060912bb; color: white; width: 2rem; height: 2rem; display: grid; place-items: center; }
+  @media (hover: hover) { .shot:hover img { transform: scale(1.025); } }
+  .gallery h3 { display: flex; align-items: center; padding-right: 8.8rem; min-height: 2.5rem; margin: .85rem 0 .55rem; color: white; font: 550 clamp(1.08rem, 5.3cqi, 1.5rem)/1.1 var(--font-display); letter-spacing: -.025em; }
+  .gallery p { margin: 0; color: #c2c8d9; font-size: .97rem; line-height: 1.55; }
+  .pager { position: absolute; top: calc(56.25cqi + .85rem); right: 0; display: flex; align-items: center; gap: .45rem; }
+  .pager span { font: .75rem var(--font-mono); color: var(--tint); margin-right: .3rem; }
+  .pager button { width: 2.5rem; height: 2.5rem; border-radius: 50%; background: #ffffff09; color: white; font-size: 1.1rem; border: 1px solid #ffffff40; cursor: pointer; }
+  .pager button:hover { border-color: var(--tint); }
+  .world .more { display: block; }
+  .world .panel__body .more:first-child { margin-top: 0; }
+  .world .panel__body { border-top: 1px solid #ffffff24; margin-top: 1.5rem; padding-top: 1.5rem; }
+  @keyframes arrive { from { opacity: 0; transform: translateY(6px); } }
+  @media (min-width: 761px) {
+    .in-world .toast { left: calc((100% - min(36rem, 44vw)) / 2); pointer-events: none; }
+    .in-world .panel { padding-inline: clamp(1.4rem, 3vw, 3rem); background: linear-gradient(90deg, transparent, #040610de 16%); }
+  }
+  @media (max-width: 760px) {
+    .in-world .toast { top: 3.7rem; font-size: .75rem; white-space: nowrap; pointer-events: none; }
+    .in-world .panel { max-height: 57dvh; padding: 1rem 1.2rem 2rem; }
+    .in-world .panel__back { float: right; margin: -.28rem -.2rem 0 .6rem; font-size: .8rem; color: #fff; }
+    .world .panel__kicker { font-size: .65rem; line-height: 1.4; }
+    .world h2 { font-size: 1.8rem; }
+    .world .panel__lede { font-size: .88rem; margin-bottom: 1rem; }
+    .world .gallery p { font-size: .92rem; }
+    .xp.in-world .dock, .in-world .progress { display: none; }
+    .xp__plabels :global(button.plabel) { padding: .5rem .62rem; font-size: .7rem; }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .in-world .panel:not([hidden]) { animation: arrive .42s .95s backwards; }
+    .xp.in-world .orbit-hint { animation: arrive .3s 1.5s backwards; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .peek, .shot img, .dock, .panel, .xp__plabels :global(.plabel) { transition: none; }
+    .gallery figure { animation: none; }
+    .shot:hover img { transform: none; }
+  }
 </style>
 
 <script>

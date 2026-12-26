@@ -4,6 +4,7 @@
  * and the galactic core for me. The visitor's ship is in ship.ts.
  */
 import * as THREE from 'three';
+import { makeWorld } from './worlds';
 import { GLSL_NOISE, rng } from './noise';
 import { glowTexture, puffTexture } from './textures';
 
@@ -72,7 +73,9 @@ const starVertex = /* glsl */ `
 varying vec3 vN;
 varying vec3 vView;
 varying vec3 vLocal;
+varying vec2 vUv;
 void main() {
+  vUv = uv;
   vLocal = position;
   vN = normalize(normalMatrix * normal);
   vec4 mv = modelViewMatrix * vec4(position, 1.0);
@@ -84,6 +87,11 @@ void main() {
 const starFragment = /* glsl */ `
 uniform vec3 uColor;
 uniform float uWhite;
+uniform float uWorld;
+#ifdef ROUTES
+uniform sampler2D uMap;
+varying vec2 vUv;
+#endif
 uniform float uTime;
 uniform float uBright;
 varying vec3 vN;
@@ -98,6 +106,17 @@ void main() {
   float limb = 0.32 + 0.68 * pow(mu, 0.5);
   vec3 c = mix(uColor, vec3(1.0), uWhite * pow(mu, 1.6));
   c *= limb * (0.76 + 0.86 * gran) * (1.0 - 0.48 * spots);
+  if (uWorld > .001) {
+    float sun = smoothstep(-.4, .9, dot(normalize(vN), normalize(vec3(-.9, .6, .4))));
+    float rim = pow(1. - mu, 2.2);
+    float land = smoothstep(-.09, .22, gran + .11 * snoise(p * 19.));
+    #ifdef ROUTES
+      land = smoothstep(.07, .48, texture2D(uMap, vUv).g);
+    #endif
+    vec3 surface = mix(uColor * .085, uColor * .8 + vec3(.09), land) * (.18 + sun * .85);
+    surface += (uColor + .16) * rim * (1.05 + sun) + .06 * uColor;
+    c = mix(c, surface, uWorld);
+  }
   gl_FragColor = vec4(c * uBright, 1.0);
 }
 `;
@@ -215,6 +234,12 @@ export class StarSystem implements Body {
   pick: THREE.Mesh;
   anchors: Anchor[] = [];
   reach: number;
+  private world?: ReturnType<typeof makeWorld>;
+  private approach = 0;
+  private hover = 0;
+  private background = 0;
+  private entryAngles: number[] = [];
+  private selected = -1;
   private starMat: THREE.ShaderMaterial;
   private sprites: { m: THREE.SpriteMaterial; base: number }[] = [];
   private planets: { pivot: THREE.Object3D; speed: number; mesh: THREE.Mesh; mat: THREE.ShaderMaterial; moons: { pivot: THREE.Object3D; speed: number; mat: THREE.ShaderMaterial }[] }[] = [];
@@ -235,10 +260,14 @@ export class StarSystem implements Body {
     color.getHSL(hsl);
     const white = def.color.toLowerCase() === '#ff2d1a' ? 0.04 : hsl.h > 0.5 && hsl.h < 0.72 ? 0.55 : 0.28;
 
+    const routes = def.id === 'ravana-industries';
     this.starMat = new THREE.ShaderMaterial({
+      defines: routes ? { ROUTES: 1 } : {},
       vertexShader: starVertex,
       fragmentShader: starFragment,
-      uniforms: { uColor: { value: color.clone() }, uWhite: { value: white }, uTime: { value: 0 }, uBright: { value: 2.4 } },
+      uniforms: {
+        uWorld: { value: 0 }, uMap: { value: routes ? new THREE.TextureLoader().load('/xp/earth.webp') : null },
+        uColor: { value: color.clone() }, uWhite: { value: white }, uTime: { value: 0 }, uBright: { value: 2.4 } },
     });
     const star = new THREE.Mesh(new THREE.SphereGeometry(R, 48, 32), this.starMat);
     star.renderOrder = 5;
@@ -342,8 +371,40 @@ export class StarSystem implements Body {
       this.planets.push({ pivot, speed: 0.32 * Math.pow(orbitR / 0.4, -1.5), mesh, mat, moons });
     });
     this.reach = Math.max(orbitR, R * 6);
+    if (def.founder) {
+      this.world = makeWorld(def.id, color, this.reach, glow);
+      this.world.group.visible = false;
+      this.group.add(this.world.group);
+      if (routes) this.spin.rotation.y = -Math.PI / 2;
+    }
     this.pick = pickSphere(Math.max(R * 3.2, 0.26), def.id);
     this.group.add(this.pick);
+  }
+
+  /** Space projects around the incoming sightline so the globe doesn't hide them. */
+  arrange(azim: number) {
+    if (!this.world) return;
+    this.entryAngles = this.planets.map(({pivot}, i) => {
+      const angle = azim - this.group.parent!.rotation.y + .2 + i * 2 * Math.PI / this.planets.length;
+      return Math.atan2(Math.sin(angle - pivot.rotation.y), Math.cos(angle - pivot.rotation.y));
+    });
+    if (this.def.id === 'ravana-industries') this.spin.rotation.y = azim - this.group.parent!.rotation.y - Math.PI / 2;
+  }
+
+  setInterest(hovered: boolean, focused: boolean, company: boolean, selected: number, dt: number) {
+    const step = Math.min(dt * 3.8, 1);
+    this.hover += ((hovered ? 1 : 0) - this.hover) * Math.min(dt * 12, 1);
+    this.background += ((company && !focused ? 1 : 0) - this.background) * step;
+    this.group.scale.multiplyScalar(1 - .77 * this.background);
+    this.approach += ((this.world && focused ? 1 : 0) - this.approach) * step;
+    if (focused && this.entryAngles.length) {
+      this.entryAngles.forEach((delta, i) => {
+        this.planets[i].pivot.rotation.y += delta * step;
+        this.entryAngles[i] -= delta * step;
+      });
+      if (this.approach > .998) this.entryAngles = [];
+    }
+    this.selected = selected;
   }
 
   setFade(v: number) {
@@ -357,10 +418,17 @@ export class StarSystem implements Body {
   }
 
   private apply() {
-    const k = this.fade * this.emph;
+    const k = this.fade * this.emph * (1 + .85 * this.hover);
+    const f = this.approach;
+    this.starMat.uniforms.uWorld.value = f;
+    this.spin.scale.setScalar(1 + f * (.23 / (.085 * this.def.size) - 1));
+    this.orbitMats.forEach((m, i) => {
+      const active = this.selected === i;
+      m.opacity = k * (.16 + f * (active ? .49 : .07));
+      this.planets[i].mesh.scale.setScalar(1 + f * (active ? .47 : .14));
+    });
     // up close, the wide halo would fill the screen: keep only the inner glow
-    this.sprites.forEach(({ m, base }, i) => (m.opacity = base * k * (i === 0 ? .42 + .58 * this.near : this.near)));
-    for (const m of this.orbitMats) m.opacity = 0.16 * k;
+    this.sprites.forEach(({ m, base }, i) => (m.opacity = base * k * (i === 0 ? .42 + .58 * this.near - .35 * f : this.near + f * .35)));
     for (const m of this.ringMats) m.uniforms.uOpacity.value = 0.68 * k;
     this.starMat.uniforms.uBright.value = (1.55 + .85 * this.near) * (.18 + .82 * this.emph);
     for (const p of this.planets) {
@@ -378,10 +446,11 @@ export class StarSystem implements Body {
       this.apply();
     }
     this.starMat.uniforms.uTime.value = time;
+    this.world?.update(time, this.approach, this.spin.rotation.y);
     if (!moving) return;
-    this.spin.rotation.y += dt * 0.08;
+    this.spin.rotation.y += dt * (this.def.id === 'ravana-industries' ? .022 * this.approach : .08);
     for (const p of this.planets) {
-      p.pivot.rotation.y += dt * p.speed;
+      p.pivot.rotation.y += dt * p.speed * (1 - .78 * this.approach);
       p.mesh.rotation.y += dt * 0.3;
       for (const m of p.moons) m.pivot.rotation.y += dt * m.speed;
     }

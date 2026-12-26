@@ -16,6 +16,7 @@ import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment
 import { MorphStars } from './stars';
 import { galaxyShape, pointShape, earthShape, screenShape, portraitShape, brainShape, brainPoint, BRAIN_CENTER, type Shape } from './shapes';
 import { Earth, synapses } from './intro';
+import { flightTrails } from './worlds';
 import { GalaxyFX } from './galaxy-fx';
 import { StarSystem, Core, Nebula, type Body, type SystemDef } from './systems';
 import { Ship } from './ship';
@@ -102,6 +103,14 @@ export class GalaxyScene {
   mode: 'gate' | 'story' | 'explore' = 'gate';
   /** Called when a system is clicked in the 3D view. */
   onPick: (id: string) => void = () => {};
+  onPlanet: (index: number) => void = () => {};
+  onHover: (id: string | null) => void = () => {};
+  private overview?: Pose;
+  private flight = 0;
+  private trails = flightTrails();
+  private selected = 0;
+  private pointerTarget: HTMLElement | null = null;
+  private fine = matchMedia('(hover: hover) and (pointer: fine)');
   /** Longest step per frame, so a hiccup doesn't make things jump. */
   maxDt = 0.05;
 
@@ -178,7 +187,7 @@ export class GalaxyScene {
     this.scene.add(this.stars.points);
 
     this.fx = new GalaxyFX(SKY_COUNT[this.tier]);
-    this.scene.add(this.fx.sky, this.fx.disc);
+    this.scene.add(this.fx.sky, this.fx.disc, this.trails);
     this.fx.setOpacity(1);
 
     // light for the ship (the only lit object)
@@ -209,11 +218,18 @@ export class GalaxyScene {
       if (body.anchors.length) {
         this.planetLabels.set(
           def.id,
-          body.anchors.map((a) => {
-            const el = document.createElement('span');
+          body.anchors.map((a, index) => {
+            const el = document.createElement(def.founder ? 'button' : 'span');
+            el.inert = true;
+            if (el instanceof HTMLButtonElement) {
+              el.type = 'button';
+              el.style.setProperty('--c', def.color);
+              el.setAttribute('aria-controls', 'panel');
+              el.addEventListener('click', () => this.onPlanet(index));
+            }
             el.className = 'plabel';
             el.textContent = a.name;
-            if (a.sub) {
+            if (a.sub && !def.founder) {
               const small = document.createElement('small');
               a.sub.split(' · ').forEach((part, i) => {
                 const piece = document.createElement('span');
@@ -287,7 +303,7 @@ export class GalaxyScene {
   /* ---------------- camera poses ---------------- */
 
   private get narrow() {
-    return innerWidth < 760;
+    return innerWidth <= 760;
   }
 
   private poseFor(cam: CamKey): Pose {
@@ -339,14 +355,21 @@ export class GalaxyScene {
       elev = 20 * DEG;
       azim = Math.atan2(at.x, at.z) + 128 * DEG;
     }
-    if (this.narrow) dist *= 1.25;
+    if (body.def.founder) {
+      const width = this.narrow ? innerWidth : innerWidth - Math.min(576, innerWidth * .44);
+      const radius = Math.min(width * .40, innerHeight * (this.narrow ? .225 : .365));
+      dist = body.reach * this.pxPerUnit(1) / radius;
+      elev = (this.narrow ? 47 : 36) * DEG;
+    } else if (this.narrow) dist *= 1.25;
     const halfH = Math.tan((this.camera.fov * DEG) / 2) * dist;
-    const panX = this.narrow ? 0 : -0.42 * halfH * this.camera.aspect;
-    const panY = this.narrow ? 0.5 * halfH : 0;
+    const panel = Math.min(576 / innerWidth, .44);
+    const panX = this.narrow ? 0 : -(body.def.founder ? panel : .42) * halfH * this.camera.aspect;
+    const panY = this.narrow ? (body.def.founder ? .51 : .5) * halfH : 0;
     return pose(at, dist, elev, azim, 0, panX, panY);
   }
 
   private setPose(to: Pose, dur: number) {
+    this.flight = 0;
     // fold the visitor's own orbit into the start, so nothing jumps
     this.pose.azim += this.user.azim;
     this.pose.elev = clamp(this.pose.elev + this.user.elev, -1.3, 1.36);
@@ -382,7 +405,7 @@ export class GalaxyScene {
     const up = u.clone().multiplyScalar(cr).addScaledVector(r, sr);
     const right = r.clone().multiplyScalar(cr).addScaledVector(u, -sr);
     // a little parallax from the pointer
-    const par = this.reduce ? 0 : this.focused ? 0.06 : this.mode === 'explore' ? 0.3 : 0.14;
+    const par = this.reduce ? 0 : this.focused ? .31 : this.mode === 'explore' ? 0.3 : 0.14;
     const shift = right.clone().multiplyScalar(-p.panX + this.smoothPointer.x * par * (dist / 10)).addScaledVector(up, -p.panY + this.smoothPointer.y * par * 0.6 * (dist / 10));
     this.camera.position.copy(pos).add(shift);
     this.camera.up.copy(up);
@@ -453,6 +476,7 @@ export class GalaxyScene {
   collapse() {
     this.mode = 'story';
     this.focused = null;
+    this.overview = undefined;
     this.labelMode = 'none';
     this.lit.clear();
     this.placeSystems('hidden', .38);
@@ -514,14 +538,31 @@ export class GalaxyScene {
   }
 
   focus(id: string | null) {
+    const previous = this.focused;
+    this.pointerTarget = null;
     this.focused = id;
     for (const [bid, b] of this.bodies) b.setEmphasis(id && bid !== id ? 0.4 : 1);
     if (!id) {
-      if (this.mode === 'explore') this.setPose(this.poseFor('overview'), 2.0);
+      if (this.mode === 'explore') this.setPose(this.overview ?? this.poseFor('overview'), previous ? 1.65 : 2);
+      this.flight = previous ? -1 : 0;
+      this.overview = undefined;
       return;
     }
     const b = this.bodies.get(id);
-    if (b) this.setPose(this.focusPose(b), 2.0);
+    if (!b) return;
+    const settled = this.poseT === 1;
+    this.setPose(this.focusPose(b), 1.95);
+    if (b instanceof StarSystem) b.arrange(this.poseTo.azim);
+    if (!previous) this.overview = settled ? clonePose(this.poseFrom) : this.poseFor('overview');
+    this.flight = 1;
+  }
+
+  selectPlanet(index: number) {
+    this.selected = index;
+    if (!this.focused) return;
+    this.planetLabels.get(this.focused)?.forEach(({el}, i) => {
+      el.setAttribute('aria-pressed', String(i === index));
+    });
   }
 
   /**
@@ -583,6 +624,7 @@ export class GalaxyScene {
   }
 
   private onMove(e: PointerEvent) {
+    this.pointerTarget = e.pointerType === 'mouse' && e.target instanceof HTMLElement ? e.target : null;
     this.pointer.set((e.clientX / innerWidth) * 2 - 1, -(e.clientY / innerHeight) * 2 + 1);
     if (!this.drag.down) return;
     const dx = e.clientX - this.drag.x;
@@ -600,8 +642,13 @@ export class GalaxyScene {
     if (!this.drag.down) return;
     this.drag.down = false;
     if (this.drag.moved > 8 || this.mode !== 'explore') return;
-    const id = this.pickAt(new THREE.Vector2((e.clientX / innerWidth) * 2 - 1, -(e.clientY / innerHeight) * 2 + 1));
-    if (id) this.onPick(id);
+    const ndc = new THREE.Vector2((e.clientX / innerWidth) * 2 - 1, -(e.clientY / innerHeight) * 2 + 1);
+    const planet = this.planetAt(ndc);
+    if (planet >= 0) this.onPlanet(planet);
+    else {
+      const id = this.pickAt(ndc);
+      if (id) this.onPick(id);
+    }
   }
 
   private onWheel(e: WheelEvent) {
@@ -610,7 +657,21 @@ export class GalaxyScene {
     this.user.zoom = clamp(this.user.zoom * Math.exp(e.deltaY * 0.001), this.focused ? 0.6 : 0.55, this.focused ? 2.2 : 1.5);
   }
 
+  /** Let touch targets extend past the small planet meshes. */
+  private planetAt(ndc: THREE.Vector2) {
+    const body = this.focused && this.bodies.get(this.focused);
+    if (!body || !body.def.founder || this.poseT < .85) return -1;
+    let best = -1, distance = 25;
+    body.anchors.forEach(({obj}, i) => {
+      const v = obj.getWorldPosition(this.tmp).project(this.camera);
+      const d = Math.hypot((v.x - ndc.x) * innerWidth / 2, (v.y - ndc.y) * innerHeight / 2);
+      if (v.z < 1 && d < distance) { best = i; distance = d; }
+    });
+    return best;
+  }
+
   private pickAt(ndc: THREE.Vector2): string | null {
+    if (this.focused && this.bodies.get(this.focused)?.def.founder) return null;
     this.raycaster.setFromCamera(ndc, this.camera);
     const picks = [...this.bodies.values()].filter((b) => b.group.visible && !b.def.hidden).map((b) => b.pick);
     const hit = this.raycaster.intersectObjects(picks, false)[0];
@@ -632,8 +693,9 @@ export class GalaxyScene {
     this.labelSizes = new WeakMap();
     const w = innerWidth;
     const h = innerHeight;
+    const oldAspect = this.camera.aspect;
     this.camera.aspect = w / h;
-    this.camera.fov = w < 760 ? 62 : 50;
+    this.camera.fov = this.narrow ? 62 : 50;
     this.camera.updateProjectionMatrix();
     this.renderer.setPixelRatio(this.pr);
     this.renderer.setSize(w, h, false);
@@ -641,7 +703,10 @@ export class GalaxyScene {
     this.composer.setSize(w, h);
     this.stars.setViewport(h * this.pr, this.camera.fov, this.pr);
     if (this.mode === 'gate') this.setPose(this.poseFor('gate'), 0);
-    if (this.focused && this.mode === 'explore') this.focus(this.focused);
+    if (this.focused && this.mode === 'explore' && this.overview && this.camera.aspect !== oldAspect) {
+      this.overview = this.poseFor('overview');
+      this.setPose(this.focusPose(this.bodies.get(this.focused)!), 0);
+    }
   }
 
   /** Drop resolution on slow devices so the galaxy keeps moving smoothly. */
@@ -667,10 +732,12 @@ export class GalaxyScene {
     if (this.stars.current === 'galaxy') this.fxAngle = this.stars.spin.angle;
     this.fx.disc.rotation.y = this.fxAngle;
     const fxNow = this.fx.currentOpacity;
-    const fxRate = this.fxTarget > fxNow ? 1.35 : 8;
-    this.fx.setOpacity(fxNow + (this.fxTarget - fxNow) * (1 - Math.exp(-dt * fxRate)));
+    const company = this.focused && this.bodies.get(this.focused)?.def.founder;
+    const fxTarget = company ? .45 : this.fxTarget;
+    const fxRate = fxTarget > fxNow ? 1.35 : 8;
+    this.fx.setOpacity(fxNow + (fxTarget - fxNow) * (1 - Math.exp(-dt * fxRate)));
     this.fx.update(t, this.pr, this.camera);
-    const dim = this.focused && this.focused !== 'janakan' ? .34 : 1;
+    const dim = company ? .14 : this.focused && this.focused !== 'janakan' ? .34 : 1;
     const opacity = this.stars.material.uniforms.uOpacity;
     opacity.value += (dim - opacity.value) * (1 - Math.exp(-dt * 3));
     const kb = 1 - Math.exp(-dt * 2);
@@ -688,6 +755,9 @@ export class GalaxyScene {
         const k = ease(pl.t);
         body.group.position.lerpVectors(pl.p0, pl.p1, k);
         body.group.scale.setScalar(pl.s0 + (pl.s1 - pl.s0) * k);
+        if (body instanceof StarSystem) {
+          body.setInterest(this.hover === id, this.focused === id, !!company, this.selected, moving ? dt : 1);
+        }
         body.setFade(this.fadeOf(pl));
       }
       if (body instanceof Ship) body.aim(this.tmp.set(0, 0, 0));
@@ -698,7 +768,7 @@ export class GalaxyScene {
     // camera
     if (this.poseT < 1) {
       this.poseT = Math.min(1, this.poseT + dt / this.poseDur);
-      const k = ease(this.poseT);
+      const k = this.flight ? THREE.MathUtils.smootherstep(this.poseT, 0, 1) : ease(this.poseT);
       const a = this.poseFrom;
       const b = this.poseTo;
       this.pose.target.lerpVectors(a.target, b.target, k);
@@ -709,20 +779,30 @@ export class GalaxyScene {
       this.pose.panX = a.panX + (b.panX - a.panX) * k;
       this.pose.panY = a.panY + (b.panY - a.panY) * k;
     }
+    this.trails.visible = this.flight !== 0 && this.poseT < 1;
+    if (this.trails.visible) {
+      this.trails.material.uniforms.phase.value = this.flight > 0 ? this.poseT : 1 - this.poseT;
+      this.trails.material.uniforms.aspect.value = this.camera.aspect;
+    }
     if (moving) {
-      if (this.mode === 'explore' && !this.focused && !this.drag.down) this.user.azim += dt * 0.018;
+      if (this.mode === 'explore' && !this.focused && this.poseT === 1 && !this.drag.down && !this.hover) this.user.azim += dt * 0.018;
       if (this.mode === 'gate') this.pose.azim += dt * 0.004;
       this.smoothPointer.lerp(this.pointer, 1 - Math.exp(-dt * 2.5));
     }
     this.applyCamera();
 
-    // hover: highlight the label and show a pointer over clickable systems
-    if (this.mode === 'explore' && !this.drag.down && this.frames % 3 === 0) {
-      const id = this.pickAt(this.pointer);
+    if (this.mode === 'explore' && this.frames % 3 === 0) {
+      const target = this.fine.matches && !this.drag.down ? this.pointerTarget : null;
+      const onCanvas = target === this.canvas;
+      const planet = onCanvas ? this.planetAt(this.pointer) : -1;
+      const label = target?.closest<HTMLElement>('[data-node]') ?? this.labelLayer.querySelector<HTMLElement>(':focus-visible');
+      const id = this.focused || this.poseT < .85 ? null : label?.dataset.node ?? (onCanvas ? this.pickAt(this.pointer) : null);
       if (id !== this.hover) {
         this.hover = id;
-        this.canvas.style.cursor = id ? 'pointer' : '';
+        this.onHover(id);
       }
+      if (this.focused) this.planetLabels.get(this.focused)?.forEach(({el}, i) => el.classList.toggle('is-hover', i === planet));
+      this.canvas.style.cursor = id || planet >= 0 ? 'pointer' : '';
     }
 
     this.composer.render(dt);
@@ -750,7 +830,7 @@ export class GalaxyScene {
         fade > 0.6 &&
         !(b instanceof Ship && b.away) &&
         (this.labelMode === 'all' || (this.labelMode === 'founders' && this.lit.has(id))) &&
-        !this.focused;
+        !this.focused && !(this.flight < 0 && this.poseT < .78);
       b.group.getWorldPosition(v);
       const depth = v.distanceTo(camPos);
       v.project(this.camera);
@@ -822,7 +902,9 @@ export class GalaxyScene {
 
     // Keep planet names in the part of the sky left uncovered by the detail panel.
     const right = this.narrow ? w : w - Math.min(576, w * .44);
-    const bottom = this.narrow ? h * .38 : h;
+    const world = this.focused && this.bodies.get(this.focused)?.def.founder;
+    const bottom = this.narrow ? h * (world ? .43 : .38) : h;
+    const top = world ? (this.narrow ? 61 : 74) : 6;
     // Planet labels: each one can sit at one of eight spots around its planet. The planets keep orbiting,
     // so every frame looks for the spots, for all of a system's labels together, that overlap least.
     // Moving a label costs a little, so labels only move when that clearly helps. When two planets pass
@@ -830,7 +912,7 @@ export class GalaxyScene {
     for (const [id, list] of this.planetLabels) {
       const show = this.focused === id && this.poseT > 0.85;
       if (!show) {
-        for (const { el } of list) el.style.opacity = '0';
+        for (const { el } of list) if (!el.inert) { el.style.opacity = '0'; el.inert = true; }
         continue;
       }
       const items: { el: HTMLElement; x: number; y: number; rad: number; size: [number, number] }[] = [];
@@ -839,6 +921,7 @@ export class GalaxyScene {
         const depth = v.distanceTo(camPos);
         v.project(this.camera);
         if (v.z > 1) {
+          el.inert = true;
           el.style.opacity = '0';
           continue;
         }
@@ -848,6 +931,13 @@ export class GalaxyScene {
       }
       items.sort((a, b) => b.size[0] * b.size[1] - a.size[0] * a.size[1]);
       const discs = items.map(({ x, y, rad }) => [x - rad, y - rad, x + rad, y + rad]);
+      if (world) {
+        const center = this.bodies.get(id)!.group.getWorldPosition(v);
+        const r = .235 * this.pxPerUnit(center.distanceTo(camPos));
+        center.project(this.camera);
+        const x = (center.x + 1) * w / 2, y = (1 - center.y) * h / 2;
+        discs.push([x - r, y - r, x + r, y + r]);
+      }
       // How much box a, kept 4px clear at the sides and 2px above and below, covers box b.
       const hit = (a: number[], b: number[]) => {
         const ox = Math.min(a[2] + 4, b[2]) - Math.max(a[0] - 4, b[0]);
@@ -874,7 +964,7 @@ export class GalaxyScene {
           const box = [lx, ly, lx + lw, ly + lh];
           let cost = side === prev ? 0 : 60;
           cost += (Math.max(0, 6 - ax) + Math.max(0, ax + lw - (right - 6))) * lh * 4;
-          cost += (Math.max(0, 6 - ly) + Math.max(0, ly + lh - (bottom - 6))) * lw * 4;
+          cost += (Math.max(0, top - ly) + Math.max(0, ly + lh - (bottom - 6))) * lw * 4;
           for (const d of discs) cost += hit(box, d);
           return { side, box, cost };
         }).sort((a, b) => a.cost - b.cost);
@@ -928,6 +1018,7 @@ export class GalaxyScene {
         P.el.classList.toggle('is-stack', side === 'b' || side === 't');
         P.el.classList.toggle('is-tucked', tuck);
         P.el.style.transform = `translate(${lx.toFixed(1)}px, ${((ly + ly1) / 2).toFixed(1)}px)`;
+        if (P.el.inert !== tuck) P.el.inert = tuck;
         P.el.style.opacity = tuck ? '0' : '1';
       });
     }

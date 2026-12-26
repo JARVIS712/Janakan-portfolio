@@ -513,14 +513,40 @@ export function initExperience() {
 
   let current: string | null = null;
 
+  let selected = 0;
+  function showProject(index: number) {
+    const slides = $$('.world:not([hidden]) [data-slide]');
+    if (!slides.length) return;
+    selected = (index + slides.length) % slides.length;
+    slides.forEach((slide, i) => { slide.hidden = i !== selected; });
+    $('.world:not([hidden]) [data-count]').textContent = `${selected + 1} / ${slides.length}`;
+    scene.selectPlanet(selected);
+  }
+
+  $$('[data-step]').forEach(button => button.addEventListener('click', () => {
+    stopTour();
+    showProject(selected + Number(button.dataset.step));
+  }));
+  scene.onPlanet = index => {
+    stopTour();
+    showProject(index);
+    panel.scrollTop = 0;
+  };
+  scene.onHover = id => {
+    $$('[data-peek]').forEach(el => el.classList.toggle('is-active', el.dataset.peek === id));
+  };
+
   function open(id: string) {
     if (!root.classList.contains('is-explore')) return;
     current = id;
     scene.focus(id);
     if (!audio.sfx('open')) audio.chime();
-    panel.hidden = false;
+    panel.hidden = panel.inert = false;
+    root.classList.toggle('in-world', founders.includes(id));
     root.classList.add('has-panel');
     $$('[data-for]').forEach((a) => (a.hidden = a.dataset.for !== id));
+    showProject(0);
+    if (document.activeElement?.matches('[data-node]:focus-visible')) $('[data-back]').focus({ preventScroll: true });
     panel.scrollTop = 0;
     markVisited(id);
     history.replaceState(null, '', `#${id}`);
@@ -530,8 +556,8 @@ export function initExperience() {
     if (!current) return;
     current = null;
     scene.focus(null);
-    panel.hidden = true;
-    root.classList.remove('has-panel');
+    panel.hidden = panel.inert = true;
+    root.classList.remove('has-panel', 'in-world');
     history.replaceState(null, '', location.pathname);
   }
 
@@ -567,6 +593,7 @@ export function initExperience() {
     if (!touring) return;
     touring = false;
     clearTimeout(tourTimer);
+    tourBtn.classList.remove('is-touring');
     tourBtn.textContent = 'Show me around';
   }
   function runTour(i = 0) {
@@ -578,6 +605,7 @@ export function initExperience() {
   tourBtn.addEventListener('click', () => {
     if (touring) { stopTour(); close(); return; }
     touring = true;
+    tourBtn.classList.add('is-touring');
     tourBtn.textContent = 'Stop the tour';
     runTour(0);
   });
