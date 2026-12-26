@@ -27,6 +27,9 @@ npm run dev
 The AI chat needs Cloudflare Functions, so in `npm run dev` it shows its offline message.
 To test it locally: `npm run build:worker && npx wrangler dev` with `ROAR_API_KEY` in a `.dev.vars` file (git-ignored).
 
+## Analytics
+The production site uses cookieless PostHog analytics. Set `PUBLIC_POSTHOG_PROJECT_TOKEN` and `PUBLIC_POSTHOG_HOST` in the ignored `.env` file or build environment before building. Use the public project token and the ingestion host. Enable cookieless tracking in the project's Web Analytics settings. Analytics stays off without these settings in the build, on preview hosts, or when the browser sends Do Not Track.
+
 ## Deploy (Cloudflare Worker)
 The whole site is packed into one Worker (`scripts/build-worker.mjs` → `worker/index.ts`), which also serves `/api/chat`.
 

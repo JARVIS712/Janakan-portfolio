@@ -196,7 +196,7 @@ const tour = ['janakan', 'we-are-designers', 'aama', 'ravana-industries', 'paper
 
     <!-- explore dock -->
     <div class="dock" data-ui="explore">
-      <div id="chat" class="chat" data-chat hidden>
+      <div id="chat" class="chat ph-no-capture" data-chat hidden>
         <div class="chat__log" data-log aria-live="polite"></div>
       </div>
       <button type="button" data-chat-toggle aria-controls="chat" aria-expanded="false" hidden>Show chat</button>
@@ -217,7 +217,7 @@ const tour = ['janakan', 'we-are-designers', 'aama', 'ravana-industries', 'paper
           ))}
           <button type="button" class="topic tour-link" data-tour-btn>Full tour →</button>
         </div>
-        <form class="ask" data-ask>
+        <form class="ask ph-no-capture" data-ask>
           <label class="sr-only" for="ask-input">Ask about Janakan</label>
           <input id="ask-input" name="q" autocomplete="off" placeholder="Ask Janakan…" maxlength="600" />
           <button type="button" class="ask__mic" data-mic aria-label="Talk instead of typing" hidden>
