@@ -1,7 +1,6 @@
 ---
 import Base from '../layouts/Base.astro';
 import site from '../data/site.json';
-const analytics = import.meta.env.PUBLIC_POSTHOG_PROJECT_TOKEN && import.meta.env.PUBLIC_POSTHOG_HOST;
 ---
 <Base title="Privacy" description="How janakan.xyz handles your data.">
   <section class="section">
@@ -9,9 +8,7 @@ const analytics = import.meta.env.PUBLIC_POSTHOG_PROJECT_TOKEN && import.meta.en
       <span class="label">Privacy</span>
       <h1>Privacy, in plain words.</h1>
       <h2>No cookies</h2>
-      {analytics ? (
-        <p>I use PostHog to measure page visits, clicks and loading times. It uses browser information and your IP address to group visits for the day without setting cookies. I exclude chat and microphone controls from analytics and don’t record browsing sessions. If you enable Do Not Track in your browser, this site skips analytics.</p>
-      ) : <p>This site sets no cookies and runs no analytics or tracking scripts.</p>}
+      <p>On janakan.xyz, I use PostHog to measure page visits, clicks and loading times. It uses browser information and your IP address to group visits for the day without setting cookies. I exclude chat and microphone controls from analytics and don’t record browsing sessions. If you enable Do Not Track in your browser, this site skips analytics.</p>
       <h2>What your browser remembers</h2>
       <p>Your browser's local storage remembers that you've seen the intro story, so it isn't forced on you twice, and where you left the volume slider. This tab remembers which companies you’ve visited and whether you’ve finished a guided route. That progress stays on your device.</p>
       <h2>The AI chat</h2>
