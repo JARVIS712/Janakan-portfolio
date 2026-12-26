@@ -4,7 +4,7 @@
  * and the galactic core for me. The visitor's ship is in ship.ts.
  */
 import * as THREE from 'three';
-import { makeWorld } from './worlds';
+import { makeWorld, discovery } from './worlds';
 import { GLSL_NOISE, rng } from './noise';
 import { glowTexture, puffTexture } from './textures';
 
@@ -234,6 +234,7 @@ export class StarSystem implements Body {
   pick: THREE.Mesh;
   anchors: Anchor[] = [];
   reach: number;
+  private illustration?: ReturnType<typeof discovery>;
   private world?: ReturnType<typeof makeWorld>;
   private approach = 0;
   private hover = 0;
@@ -251,7 +252,7 @@ export class StarSystem implements Body {
   private near = 1;
   private starWorld = new THREE.Vector3();
 
-  constructor(public def: SystemDef, glow: THREE.Texture) {
+  constructor(public def: SystemDef, private glow: THREE.Texture) {
     const r = rng(hash(def.id));
     const R = 0.085 * def.size;
     const color = new THREE.Color(def.color);
@@ -383,7 +384,14 @@ export class StarSystem implements Body {
 
   /** Space projects around the incoming sightline so the globe doesn't hide them. */
   arrange(azim: number) {
-    if (!this.world) return;
+    if (this.def.id === 'classroom' || this.def.id === 'first-light') {
+      if (!this.illustration) {
+        this.illustration = discovery(this.def.id, this.reach, this.glow);
+        this.group.add(this.illustration);
+      }
+      this.illustration.rotation.y = azim - this.group.parent!.rotation.y;
+    }
+    if (!this.world && !this.illustration) return;
     this.entryAngles = this.planets.map(({pivot}, i) => {
       const angle = azim - this.group.parent!.rotation.y + .2 + i * 2 * Math.PI / this.planets.length;
       return Math.atan2(Math.sin(angle - pivot.rotation.y), Math.cos(angle - pivot.rotation.y));
@@ -403,6 +411,11 @@ export class StarSystem implements Body {
         this.entryAngles[i] -= delta * step;
       });
       if (this.approach > .998) this.entryAngles = [];
+    }
+    if (this.illustration) {
+      const ink = this.illustration.material;
+      ink.opacity += ((focused ? .92 : 0) - ink.opacity) * step;
+      this.illustration.visible = ink.opacity > .005;
     }
     this.selected = selected;
   }
@@ -448,6 +461,7 @@ export class StarSystem implements Body {
     this.starMat.uniforms.uTime.value = time;
     this.world?.update(time, this.approach, this.spin.rotation.y);
     if (!moving) return;
+    if (this.illustration?.visible && this.def.id === 'first-light') this.illustration.rotation.y += dt * .15;
     this.spin.rotation.y += dt * (this.def.id === 'ravana-industries' ? .022 * this.approach : .08);
     for (const p of this.planets) {
       p.pivot.rotation.y += dt * p.speed * (1 - .78 * this.approach);

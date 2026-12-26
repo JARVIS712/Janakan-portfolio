@@ -1,5 +1,6 @@
 ---
 import Base from '../layouts/Base.astro';
+import { routes, stops } from '../components/experience/guide';
 import site from '../data/site.json';
 import { getCollection } from 'astro:content';
 import { getCompanies, period, formatYM, siteHost } from '../lib/companies';
@@ -68,8 +69,16 @@ const systems: SystemDef[] = [
   { id: 'perks', label: 'Perks', kind: 'star', color: '#30E0D0', pos: [-0.6, 0.22, -3.8], brain: [0.35, 0.72, 0.2], size: 0.85, planets: perks.map((p) => ({ name: p.data.name })) },
   { id: 'now', label: 'Now', kind: 'nebula', color: '#ff6f9c', pos: [0.8, 0.45, 3.9], brain: [0.3, 0.2, -0.3], size: 1, planets: [] },
   { id: 'first-light', label: 'First light', kind: 'star', color: '#FF9F43', pos: [5.0, 0.22, 2.8], size: 0.8, hidden: true, planets: [{ name: 'Colour The North' }] },
+  { id: 'classroom', label: 'After class', kind: 'star', color: '#6ce9ff', pos: [-4.7, .44, 2.7], size: .9, hidden: true, planets: [{ name: 'UI/UX Design' }, { name: 'Interactive Media' }, { name: 'MBA in IT' }] },
   { id: 'you', label: 'You', kind: 'ship', color: '#7b8cff', pos: [-6.4, 1.4, -0.4], size: 1, planets: [] },
 ];
+
+for (const stop of Object.values(stops)) {
+  const body = systems.find(s => s.id === stop.id);
+  if (!body || body.hidden || ('project' in stop && !body.planets.some(p => p.name === stop.project))) {
+    throw new Error('Guide destination is missing from the galaxy: ' + stop.name);
+  }
+}
 
 // The intro story. Captions live in src/data/story.json. The narration is recorded from them by
 // `node scripts/narration.mjs`, and plays only while every caption still matches its recording.
@@ -117,11 +126,30 @@ const tour = ['janakan', 'we-are-designers', 'aama', 'ravana-industries', 'paper
     <header class="topbar">
       <a class="wordmark" data-ui="explore" href="/" aria-label={`${site.name}, home`}><Logo aria-hidden="true" /></a>
       <a class="toplink" data-ui="explore" href="/companies/">Explore</a>
-      <div class="progress" data-ui="explore" aria-live="polite">
-        <span class="dots">{founderIds.map(() => <i></i>)}</span>
-        <svg class="lock" viewBox="0 0 16 16" aria-hidden="true"><path d="M4.5 7V5.2a3.5 3.5 0 0 1 7 0V7" fill="none" stroke="currentColor" stroke-width="1.4"/><rect x="3" y="7" width="10" height="7" rx="1.5" fill="currentColor"/></svg>
-        <span class="progress__text"><b data-visited>0</b> of {founderIds.length} companies</span>
-      </div>
+      <button type="button" class="progress" data-ui="explore" data-map aria-expanded="false" aria-controls="discoveries">
+        <span class="dots" aria-hidden="true">{founderIds.map(id => <i style={`--c:${byId[id].data.starColor}`}></i>)}</span>
+        <span class="progress__text">Discoveries</span>
+        <span data-found>0 / 2</span>
+        <svg viewBox="0 0 12 8" width="11" aria-hidden="true"><path d="m1 1 5 5 5-5" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>
+      </button>
+      <section id="discoveries" aria-label="Discoveries" hidden>
+        <div class="map-title"><h2>Discoveries</h2><button type="button" aria-label="Close discoveries" data-map-close>×</button></div>
+        <p><span data-visited>0</span> of {founderIds.length} companies visited</p>
+        <div class="map-list">
+          {systems.filter(n => n.founder).map(n => (
+            <button type="button" data-visit={n.id} style={`--c:${n.color}`}>
+              <i aria-hidden="true"></i>{n.label}<span></span>
+            </button>
+          ))}
+        </div>
+        {systems.filter(n => n.hidden).map(n => (
+          <button type="button" class="secret" data-visit={n.id} style={`--c:${n.color}`} disabled>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1C13.7 9.8 14.2 10.3 23 12 14.2 13.7 13.7 14.2 12 23 10.3 14.2 9.8 13.7 1 12 9.8 10.3 10.3 9.8 12 1Z" fill="currentColor"/></svg>
+            <span><b>{n.label}</b><small>{n.id === 'first-light' ? 'Visit all four companies' : 'Finish a guided route'}</small></span>
+            <span class="secret-state">Locked</span>
+          </button>
+        ))}
+      </section>
       <div class="topbar__right">
         <div class="topbar__more" data-ui="explore">
           <SocialLinks variant="icons" class="topbar__social" />
@@ -164,14 +192,23 @@ const tour = ['janakan', 'we-are-designers', 'aama', 'ravana-industries', 'paper
         <div class="chat__log" data-log aria-live="polite"></div>
       </div>
       <p class="orbit-hint">Select a planet to explore my work</p>
-      <p class="dock__q" data-q>So, what are you building?</p>
+      <p class="dock__q" data-q>What would you like to explore?</p>
       <div class="dock__actions">
-        <button type="button" class="pill liquid" data-tour-btn>Show me around</button>
+        {routes.map((route, i) => (
+          <button type="button" class="topic" data-topic={i}>
+            <svg viewBox="0 0 20 20" aria-hidden="true">
+              {i === 0 && <path d="M8 2Q9 9 16 10Q9 11 8 18Q7 11 1 10Q7 9 8 2ZM16 1V7M13 4H19" />}
+              {i === 1 && <path d="M3 17L5 9L14 2L18 6L11 15L3 17ZM3 17L9 11M12 4L16 8" />}
+              {i === 2 && <><circle cx="10" cy="6" r="3"/><path d="M4 17C4 10 16 10 16 17M3 5Q0 7 3 10M17 5Q20 7 17 10M1 16Q1 13 4 13M19 16Q19 13 16 13" /></>}
+            </svg>{route.title}
+          </button>
+        ))}
+        <button type="button" class="topic tour-link" data-tour-btn>Show me around</button>
         <button type="button" class="pill pill--ghost liquid" data-chat-toggle hidden>Show the conversation</button>
       </div>
       <form class="ask liquid liquid--field" data-ask>
         <label class="sr-only" for="ask-input">Ask about Janakan</label>
-        <input id="ask-input" name="q" autocomplete="off" placeholder="A startup, a design system, operations, AI…" maxlength="600" />
+        <input id="ask-input" name="q" autocomplete="off" placeholder="Try “Take me to Vettri”" maxlength="600" />
         <button type="button" class="ask__mic liquid" data-mic aria-label="Talk instead of typing" hidden>
           <svg viewBox="0 0 20 20" aria-hidden="true"><rect x="7" y="2.5" width="6" height="10" rx="3" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M4.5 9.5a5.5 5.5 0 0 0 11 0M10 15v2.5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>
         </button>
@@ -179,8 +216,16 @@ const tour = ['janakan', 'we-are-designers', 'aama', 'ravana-industries', 'paper
           <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h11M11 6l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
         </button>
       </form>
-      <p class="dock__hint" data-hint>Type a question, or tap a star</p>
+      <p class="dock__hint" data-hint>Choose a tour, ask a question or tap a star</p>
     </div>
+
+    <nav class="route-bar" data-route-bar aria-label="Guided route" hidden>
+      <div class="route-current" aria-live="polite">
+        <b data-route-title></b><span data-route-count></span>
+      </div>
+      <button type="button" data-previous-stop aria-label="Previous stop">←</button>
+      <button type="button" data-next-stop></button>
+    </nav>
 
     <!-- side panel -->
     <aside id="panel" class="panel" data-panel aria-live="polite" hidden inert>
@@ -299,6 +344,19 @@ const tour = ['janakan', 'we-are-designers', 'aama', 'ravana-industries', 'paper
         </div>
       </article>
 
+      <article data-for="classroom" hidden>
+        <p class="panel__kicker">Hidden star · Learning and teaching</p>
+        <h2>After class</h2>
+        <p class="panel__lede">I teach UI/UX design for web and mobile. I’m also back in the classroom as a student.</p>
+        <div class="panel__body">
+          {site.teaching.map(t => <a class="pill liquid" href={t.url} target="_blank" rel="noopener">{t.label} ↗</a>)}
+          <ul class="planets">
+            {site.education.map(e => <li><b>{e.degree}</b><span>{e.school} · {e.years}</span></li>)}
+          </ul>
+          <a class="more" href="/about/">More about me →</a>
+        </div>
+      </article>
+
       <article data-for="you" hidden>
         <h2>You are here.</h2>
         <p class="panel__lede">Tell me what you’re building.</p>
@@ -408,12 +466,50 @@ const tour = ['janakan', 'we-are-designers', 'aama', 'ravana-industries', 'paper
   .wordmark :global(svg) { display: block; height: 28px; width: auto; aspect-ratio: 852 / 132; }
   .toplink { font: 400 0.88rem var(--font-body); color: rgb(230 233 245 / 0.65); text-decoration: none; background: none; border: 0; cursor: pointer; padding: 0.3rem; }
   .toplink:hover { color: #fff; }
-  .progress { position: absolute; left: 50%; translate: -50% 0; display: flex; align-items: center; gap: 0.7rem; font-size: 0.78rem; color: rgb(230 233 245 / 0.6); }
+  .progress { width: max-content; white-space: nowrap; background: none; border: 0; padding: .65rem; cursor: pointer; position: absolute; left: 50%; translate: -50% 0; display: flex; align-items: center; gap: 0.7rem; font-size: 0.78rem; color: rgb(230 233 245 / 0.6); }
   .dots { display: flex; gap: 0.55rem; }
   .dots i { width: 11px; height: 11px; border-radius: 50%; border: 1.2px solid rgb(230 233 245 / 0.55); transition: background 0.4s, border-color 0.4s, box-shadow 0.4s; }
-  .dots i.on { background: var(--accent); border-color: var(--accent); box-shadow: 0 0 10px var(--accent); }
-  .lock { width: 13px; height: 13px; transition: color 0.4s; }
-  .progress.is-done .lock { color: #ffb37a; }
+  .dots i.on, .map-list .on i { background: var(--c); border-color: var(--c); box-shadow: 0 0 10px var(--c); }
+  .progress:hover, .progress[aria-expanded=true] { color: white; }
+  .progress[aria-expanded=true] svg { transform: rotate(180deg); }
+  .progress [data-found] { color: #e5eaff; font-variant-numeric: tabular-nums; }
+  #discoveries, .route-bar {
+    border: 1px solid #dfe6ff30; color: #fff; background: linear-gradient(135deg,#212644ed,#080a19ed);
+    box-shadow: inset 0 1px 0 #fff1, 0 14px 46px #0006; backdrop-filter: blur(24px);
+    -webkit-backdrop-filter: blur(24px); pointer-events: auto;
+  }
+  #discoveries { position: absolute; top: 4.6rem; left: 50%; translate: -50% 0; width: min(21rem, 92vw); max-height: calc(100dvh - 7rem); overflow: auto; border-radius: 22px; padding: 1.15rem; }
+  #discoveries button, .route-bar button, .topic { font-family: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
+  #discoveries { background-color: #0d1020; }
+  .map-title, .map-list button, .secret { display: flex; align-items: center; text-align: left; gap: .7rem; }
+  .map-title { justify-content: space-between; }
+  .map-title h2 { margin: 0; font: 550 1.2rem var(--font-display); letter-spacing: -.02em; }
+  .map-title button { font-size: 1.4rem; width: 2rem; line-height: 1.25; }
+  #discoveries p, .secret small, .secret-state { font-size: .76rem; color: #b3bbd3; }
+  #discoveries p { margin: .12rem 0 .6rem; }
+  .map-list { margin: 0 0 .8rem; border-bottom: 1px solid #d6dcff24; padding-bottom: .65rem; }
+  .map-list button, .secret { width: 100%; min-height: 2.5rem; border-radius: 10px; font-size: .87rem; padding: .42rem .4rem; }
+  .map-list button:hover, .secret:enabled:hover { background: #fff1 !important; }
+  .map-list i { width: .68rem; height: .68rem; border-radius: 50%; border: 1px solid var(--c); }
+  .map-list span, .secret-state { margin-left: auto; color: #bbc5dd; }
+  .secret svg { width: 1.3rem; color: var(--c); }
+  .secret small { display: block; margin-top: .23rem; }
+  #discoveries .secret:disabled { cursor: default; color: #c2c7df; }
+  .secret:disabled svg { color: #8189aa; }
+  .secret:enabled .secret-state { color: var(--c); }
+  .route-bar:not([hidden]) {
+    width: max-content; position: absolute; z-index: 3; left: calc((100% - min(36rem, 44vw)) / 2);
+    translate: -50% 0; bottom: 2rem; display: flex; align-items: center; gap: .5rem; padding: .45rem;
+    border-radius: 999px; max-width: 94vw; font-size: .86rem;
+  }
+  .route-current { display: flex; align-items: center; gap: .65rem; padding: 0 .45rem 0 .8rem; white-space: nowrap; }
+  .route-current b { font-weight: 550; }
+  .route-current span { color: #c1c9e4; font-size: .8rem; font-variant-numeric: tabular-nums; }
+  .route-bar button { border: 1px solid #ffffff38; min-width: 2.55rem; min-height: 2.55rem; border-radius: 99px; font: inherit; }
+  .route-bar button:disabled { opacity: .38; cursor: default; }
+  .route-bar [data-next-stop] { white-space: nowrap; padding: 0 1rem; background: #d6deff; color: #0b1025; font-weight: 550; }
+  .route-bar button:enabled:hover { box-shadow: 0 0 0 1px white; }
+  .xp.guiding .dock { display: none; }
   .topbar__right { margin-left: auto; }
   .topbar__right, .topbar__more { display: flex; align-items: center; gap: 1.2rem; }
   .topbar__right :global(.topbar__social) { margin-right: -0.4rem; }
@@ -484,7 +580,23 @@ const tour = ['janakan', 'we-are-designers', 'aama', 'ravana-industries', 'paper
   .xp::after { content: ''; position: absolute; inset: auto 0 0; height: 55vh; background: linear-gradient(to top, rgb(0 0 0 / 0.85), transparent); opacity: 0; pointer-events: none; transition: opacity 0.6s; z-index: 2; }
   .xp.has-chat::after { opacity: 1; }
   .dock__q { margin: 0; font: 300 clamp(1.5rem, 1.1rem + 1.4vw, 2.2rem)/1.2 var(--font-display); font-variation-settings: 'opsz' 32; letter-spacing: -0.025em; text-align: center; text-shadow: 0 2px 20px #000; }
-  .dock__actions { display: flex; gap: 0.6rem; }
+  .dock__actions { display: flex; align-items: center; justify-content: center; gap: .45rem; }
+  .topic, .chat__log :global(.fly) { display: inline-flex; align-items: center; gap: .4rem; min-height: 2.55rem; padding: .4rem .85rem; font: 500 .84rem var(--font-body); border-radius: 99px; background: #171b33b8; border: 1px solid #d6def638; transition: background .2s, border-color .2s; }
+  .topic svg { width: 1rem; stroke: #c5ccff; stroke-width: 1.45; fill: none; stroke-linejoin: round; stroke-linecap: round; }
+  .topic:hover, .topic:focus-visible, .chat__log :global(.fly:hover) { border-color: #c7cfffaa; background: #39436aa6; }
+  .tour-link { background: none; border-color: transparent; color: #c4c9e5; }
+  .tour-link::after { content: '→'; }
+  .xp.has-chat .topic:not(.tour-link), .xp.has-panel .topic:not(.tour-link) { display: none; }
+  .xp:not(.has-chat):not(.has-panel) [data-chat-toggle]:not([hidden]) { position: absolute; bottom: -.45rem; background: none; box-shadow: none; padding-block: .45rem; border: 0; font-size: .8rem; color: #d7defb; }
+  .xp:not(.has-chat) .dock:has([data-chat-toggle]:not([hidden])) .dock__hint { visibility: hidden; }
+  .xp.discovery .dock { display: none; }
+  .xp.discovery .panel__body .pill { margin-bottom: 1.1rem; }
+  .xp.discovery .xp__plabels :global(.plabel) { padding: .4rem .55rem; background: #050916b8; border-radius: 20px; }
+  .xp.guiding .toast { top: 7.2rem; }
+  .chat__log :global(.fly) { display: flex; width: fit-content; max-width: 100%; margin-top: .65rem; font-size: .84rem; cursor: pointer; color: #e0e5ff; background: #7686f633; }
+  .ask:focus-within { box-shadow: 0 0 0 1px #c7ccff9e, 0 0 35px #8894ff22; }
+  .xp .nlabel.is-linked { color: white; background: #080b22bd; box-shadow: 0 0 0 1px var(--c); }
+  @media (min-width: 761px) and (max-width: 1020px) { .progress__text { display: none; } }
   .ask { width: 100%; display: flex; align-items: center; gap: 0.4rem; padding: 0.4rem 0.4rem 0.4rem 1.3rem; border-radius: 999px; }
   .ask input { flex: 1; min-width: 0; background: none; border: 0; outline: 0; color: #fff; font: 400 1rem var(--font-body); padding: 0.75rem 0; }
   .ask input::placeholder { color: rgb(230 233 245 / 0.45); }
@@ -547,10 +659,27 @@ const tour = ['janakan', 'we-are-designers', 'aama', 'ravana-industries', 'paper
     .topbar__right, .topbar__more { gap: 0.5rem; }
     .topbar__right :global(.topbar__social) { flex-wrap: nowrap; gap: 0; margin-right: 0; }
     .topbar__right :global(.topbar__social a) { width: 30px; }
-    .progress { top: 3.6rem; }
+    .progress { top: 3.3rem; }
+    #discoveries { top: 5.7rem; }
+    .guiding .progress { display: none; }
+    .route-bar:not([hidden]) { top: 3.7rem; left: 50%; bottom: auto; font-size: .78rem; padding: .26rem; gap: .3rem; }
+    .route-current { padding-inline: .6rem .15rem; gap: .4rem; }
+    .route-bar [data-next-stop] { padding-inline: .72rem; }
+    .xp .dock { gap: .68rem; }
+    .dock__actions { justify-content: center; gap: .35rem; flex-wrap: wrap; }
+    .dock__q { font-size: clamp(1rem, 5.45vw, 1.5rem); }
+    .topic { font-size: .78rem; padding-inline: .65rem; }
+    .topic svg { width: .88rem; }
+    .xp:not(.has-chat):not(.has-panel) .tour-link { position: absolute; bottom: -.5rem; }
+    .xp:not(.has-chat):not(.has-panel) .dock { padding-bottom: 2.25rem; }
+    .xp:not(.has-chat):not(.has-panel) .dock__hint { display: none; }
+    .xp:not(.has-chat):not(.has-panel) .dock__actions:has([data-chat-toggle]:not([hidden])) .tour-link { left: 0; }
+    .xp:not(.has-chat):not(.has-panel) [data-chat-toggle]:not([hidden]) { right: 0; bottom: -.2rem; }
+    .xp .toast { font-size: .75rem; white-space: nowrap; top: 5.8rem; pointer-events: none; }
+    .ask input::placeholder { font-size: .83rem; }
     /* on phones the slider drops below the row of dots instead of over it */
     .vol__pop { top: calc(100% + 1.45rem); }
-    .progress__text { display: none; }
+    .progress__text { display: inline; }
     .dock { bottom: 1rem; }
     .xp.has-panel .dock { opacity: 0; pointer-events: none; }
     .panel { top: auto; left: 0; width: 100%; max-height: 62vh; padding: 2.2rem 1.4rem 3rem; border-radius: 20px 20px 0 0; background: linear-gradient(180deg, rgb(255 255 255 / 0.08), rgb(255 255 255 / 0.02) 28%), rgb(8 9 14 / 0.84); -webkit-backdrop-filter: blur(28px) saturate(1.6); backdrop-filter: blur(28px) saturate(1.6); box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.2), inset 0 0 0 1px rgb(255 255 255 / 0.06), 0 -24px 50px -24px rgb(0 0 0 / 0.8); }
@@ -562,7 +691,7 @@ const tour = ['janakan', 'we-are-designers', 'aama', 'ravana-industries', 'paper
     .nlabel { padding: .43rem .38rem; }
   }
 
-  @media (max-width: 380px) { .topbar__right :global(.topbar__social) { display: none; } }
+  @media (max-width: 380px) { .topic svg { display: none; } .topbar__right :global(.topbar__social) { display: none; } }
 
   @media (max-height: 590px) {
     .gate { padding-bottom: 3vh; background: linear-gradient(transparent, #02040de8 80%); }
@@ -611,10 +740,10 @@ const tour = ['janakan', 'we-are-designers', 'aama', 'ravana-industries', 'paper
     .in-world .panel { padding-inline: clamp(1.4rem, 3vw, 3rem); background: linear-gradient(90deg, transparent, #040610de 16%); }
   }
   @media (max-width: 760px) {
-    .in-world .toast { top: 3.7rem; font-size: .75rem; white-space: nowrap; pointer-events: none; }
+    .in-world:not(.guiding) .toast { top: 3.7rem; font-size: .75rem; white-space: nowrap; pointer-events: none; }
     .in-world .panel { max-height: 57dvh; padding: 1rem 1.2rem 2rem; }
     .in-world .panel__back { float: right; margin: -.28rem -.2rem 0 .6rem; font-size: .8rem; color: #fff; }
-    .world .panel__kicker { font-size: .65rem; line-height: 1.4; }
+    .in-world .panel__kicker { font-size: .65rem; line-height: 1.4; }
     .world h2 { font-size: 1.8rem; }
     .world .panel__lede { font-size: .88rem; margin-bottom: 1rem; }
     .world .gallery p { font-size: .92rem; }
@@ -622,6 +751,7 @@ const tour = ['janakan', 'we-are-designers', 'aama', 'ravana-industries', 'paper
     .xp__plabels :global(button.plabel) { padding: .5rem .62rem; font-size: .7rem; }
   }
   @media (prefers-reduced-motion: no-preference) {
+    .route-bar, #discoveries, .chat__log :global(.fly) { animation: arrive .22s ease-out; }
     .in-world .panel:not([hidden]) { animation: arrive .42s .95s backwards; }
     .xp.in-world .orbit-hint { animation: arrive .3s 1.5s backwards; }
   }

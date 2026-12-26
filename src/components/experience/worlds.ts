@@ -146,3 +146,37 @@ export function flightTrails() {
   trails.renderOrder = 50;
   return trails;
 }
+
+/** Two small constellations, built only once someone finds the corresponding star. */
+export function discovery(id: string, reach: number, glow: THREE.Texture) {
+  const paint = id === 'first-light';
+  const random = rng(paint ? 2019 : 2026);
+  const positions: number[] = [], colors: number[] = [];
+  const color = new THREE.Color();
+  for (let i = 0; i < 5200; i++) {
+    const u = random(), v = random(), layer = i % 6;
+    if (paint) {
+      // A broad stroke in six pigments with a scattering of fine spray.
+      const angle = u * tau + .28 * layer;
+      const spray = (v - .5) * (.05 + .37 * random() ** 5);
+      const p = orbit(.59 + layer * .065 + spray, angle, .32 * Math.sin(2 * angle) + spray);
+      positions.push(p.x * reach, p.y * reach, p.z * reach);
+      color.setHSL(layer / 6 + .02, .95, .56);
+    } else {
+      // Fanned pages. Each rib has the curve of a sheet bending away from the spine.
+      const side = i % 2 ? -1 : 1;
+      const page = Math.floor(layer / 2);
+      const z = (i % 7 ? Math.floor(v * 15) / 14 : v) - .5;
+      positions.push(side * u * reach * (.84 - page * .055), reach * (u * (.13 + page * .15) + .1 * Math.sin(u * Math.PI) - .18), z * reach * 1.1);
+      color.setHSL(.49 + .055 * page, .85, .69);
+    }
+    colors.push(...color.multiplyScalar(.4 + 1.8 * random()).toArray());
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  geo.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+  return new THREE.Points(geo, new THREE.PointsMaterial({
+    map: glow, size: .029, transparent: true, opacity: 0, vertexColors: true,
+    blending: THREE.AdditiveBlending, depthWrite: false,
+  }));
+}

@@ -1,4 +1,5 @@
 import { GalaxyScene, webglAvailable, type SystemDef, type StoryStep } from './scene';
+import { localRoute, readGuide, routes, stops, travelRequest, type Route } from './guide';
 
 type Msg = { role: 'user' | 'assistant'; content: string };
 
@@ -473,7 +474,7 @@ export function initExperience() {
     scene.explore();
     root.classList.add('is-explore');
     const hash = location.hash.slice(1);
-    if (hash && defs.some((d) => d.id === hash && !d.hidden)) setTimeout(() => open(hash), 900);
+    if (hash && defs.some((d) => d.id === hash && !d.hidden)) setTimeout(() => { if (!current && !touring) open(hash); }, 900);
   }
 
   $('[data-enter]').addEventListener('click', () => { setSound(true); audio.sfx('enter'); playStory(); });
@@ -483,14 +484,47 @@ export function initExperience() {
   /* ---------- progress & hidden star ---------- */
 
   const visited = new Set<string>(JSON.parse(sessionStorage.getItem(VISITED_KEY) ?? '[]'));
+  const map = $('#discoveries');
+  const mapBtn = $('[data-map]');
+  const secrets = $$('.secret');
+  function toggleMap(show: boolean) {
+    map.hidden = !show;
+    if (show) { toast.hidden = true; viewRevision++; }
+    mapBtn.setAttribute('aria-expanded', String(show));
+  }
+  mapBtn.addEventListener('click', () => toggleMap(map.hidden));
+  $('[data-map-close]').addEventListener('click', () => { toggleMap(false); mapBtn.focus(); });
+  document.addEventListener('pointerdown', e => {
+    if (!map.hidden && !(e.target as Element).closest('#discoveries, [data-map]')) toggleMap(false);
+  });
+  $$('[data-visit]').forEach(el => el.addEventListener('click', () => {
+    toggleMap(false);
+    stopTour();
+    stopGuide();
+    open(el.dataset.visit!);
+  }));
+
   function renderProgress() {
-    const count = founders.filter((f) => visited.has(f)).length;
+    const count = founders.filter(id => visited.has(id)).length;
     $('[data-visited]').textContent = String(count);
-    $$('.dots i').forEach((d, i) => d.classList.toggle('on', i < count));
-    const done = count === founders.length;
-    $('.progress').classList.toggle('is-done', done);
-    if (done) scene.revealNode('first-light');
-    return done;
+    $$('.dots i').forEach((d, i) => d.classList.toggle('on', visited.has(founders[i])));
+    $$('.map-list button').forEach(b => {
+      const seen = visited.has(b.dataset.visit!);
+      b.classList.toggle('on', seen);
+      b.querySelector('span')!.textContent = seen ? 'Visited ✓' : '→';
+    });
+    const unlocked = [count === founders.length, visited.has('interest-tour')];
+    secrets.forEach((el, i) => {
+      if (!unlocked[i] || !el.hasAttribute('disabled')) return;
+      scene.revealNode(el.dataset.visit!);
+      el.removeAttribute('disabled');
+      el.querySelector('small')!.textContent = i === 0 ? 'Colour The North · Jaffna' : 'What I teach and study';
+      el.querySelector('.secret-state')!.textContent = 'Visit →';
+    });
+    const status = unlocked.filter(Boolean).length + ' / ' + secrets.length;
+    $('[data-found]').textContent = status;
+    mapBtn.setAttribute('aria-label', 'Discoveries, ' + status + ' unlocked');
+    return unlocked[0];
   }
   renderProgress();
 
@@ -498,7 +532,7 @@ export function initExperience() {
     if (!founders.includes(id) || visited.has(id)) return;
     visited.add(id);
     sessionStorage.setItem(VISITED_KEY, JSON.stringify([...visited]));
-    if (renderProgress()) showToast('A hidden star appeared: First light');
+    if (renderProgress()) showToast('First light unlocked · Open Discoveries');
   }
 
   let toastTimer = 0;
@@ -512,6 +546,7 @@ export function initExperience() {
   /* ---------- focus & panel ---------- */
 
   let current: string | null = null;
+  let viewRevision = 0;
 
   let selected = 0;
   function showProject(index: number) {
@@ -538,11 +573,15 @@ export function initExperience() {
 
   function open(id: string) {
     if (!root.classList.contains('is-explore')) return;
+    toggleMap(false);
+    scene.traceRoute([]);
     current = id;
+    viewRevision++;
     scene.focus(id);
     if (!audio.sfx('open')) audio.chime();
     panel.hidden = panel.inert = false;
-    root.classList.toggle('in-world', founders.includes(id));
+    root.classList.toggle('in-world', founders.includes(id) || id === 'first-light' || id === 'classroom');
+    root.classList.toggle('discovery', id === 'first-light' || id === 'classroom');
     root.classList.add('has-panel');
     $$('[data-for]').forEach((a) => (a.hidden = a.dataset.for !== id));
     showProject(0);
@@ -553,16 +592,17 @@ export function initExperience() {
   }
 
   function close() {
+    stopGuide();
     if (!current) return;
     current = null;
     scene.focus(null);
     panel.hidden = panel.inert = true;
-    root.classList.remove('has-panel', 'in-world');
+    root.classList.remove('has-panel', 'in-world', 'discovery');
     history.replaceState(null, '', location.pathname);
   }
 
-  $$('[data-node]').forEach((el) => el.addEventListener('click', () => { stopTour(); open(el.dataset.node!); }));
-  scene.onPick = (id) => { stopTour(); if (id === current) return; open(id); };
+  $$('[data-node]').forEach((el) => el.addEventListener('click', () => { stopTour(); stopGuide(); open(el.dataset.node!); }));
+  scene.onPick = (id) => { stopTour(); if (id === current) return; stopGuide(); open(id); };
 
   // ?debug: let automated checks drive the story without waiting on a slow GPU
   if (new URLSearchParams(location.search).has('debug')) {
@@ -575,7 +615,11 @@ export function initExperience() {
     close();
   }
   $('[data-back]').addEventListener('click', pullBack);
-  addEventListener('keydown', (e) => { if (e.key === 'Escape') pullBack(); });
+  addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape') return;
+    if (!map.hidden) { toggleMap(false); mapBtn.focus(); }
+    else pullBack();
+  });
 
   // A soft tap for every other button and link. Opening a star, pulling back and stepping in have
   // their own sounds. This runs after a button's own handler, so turning sound on taps once.
@@ -583,6 +627,85 @@ export function initExperience() {
     const el = (e.target as Element | null)?.closest('button, a[href], summary, [role="button"]');
     if (!el || el.closest('[data-node], [data-back], [data-enter]')) return;
     audio.sfx('tap');
+  });
+
+  /* ---------- self-paced routes ---------- */
+
+  const routeBar = $('[data-route-bar]');
+  const previous = $<HTMLButtonElement>('[data-previous-stop]');
+  const next = $('[data-next-stop]');
+  let route: Route | null = null;
+  let stop = 0;
+  let fromChat = false;
+
+  function stopGuide() {
+    route = null;
+    routeBar.hidden = true;
+    scene.guiding = false;
+    root.classList.remove('guiding');
+    $('[data-back]').textContent = '← Pull back';
+    if (fromChat) showChat(true);
+    fromChat = false;
+  }
+
+  function goToStop(index: number) {
+    if (!route) return;
+    if (index < 0) return;
+    if (index === route.keys.length) {
+      if (!visited.has('interest-tour') && route.keys.length > 1) {
+        visited.add('interest-tour');
+        sessionStorage.setItem(VISITED_KEY, JSON.stringify([...visited]));
+        renderProgress();
+        showToast('After class unlocked · Open Discoveries');
+      }
+      pullBack();
+      return;
+    }
+    stop = index;
+    const destination = stops[route.keys[stop]];
+    if (current !== destination.id) open(destination.id);
+    if ('project' in destination) {
+      const system = defs.find(d => d.id === destination.id)!;
+      showProject(system.planets.findIndex(p => p.name === destination.project));
+    } else showProject(0);
+    panel.scrollTop = 0;
+    $('[data-route-title]').textContent = route.title;
+    $('[data-route-count]').textContent = (stop + 1) + ' / ' + route.keys.length;
+    previous.disabled = stop === 0;
+    next.textContent = stop === route.keys.length - 1 ? 'Finish ✓' : 'Next →';
+    next.title = stop === route.keys.length - 1 ? 'Return to the galaxy' : stops[route.keys[stop + 1]].name;
+  }
+
+  function startGuide(plan: Route, answer = false) {
+    stopTour();
+    stopGuide();
+    input.blur();
+    fromChat = answer;
+    if (!chat.hidden) showChat(false);
+    route = plan;
+    routeBar.hidden = plan.keys.length === 1;
+    scene.guiding = !routeBar.hidden;
+    root.classList.toggle('guiding', scene.guiding);
+    if (fromChat) $('[data-back]').textContent = '← Back to answer';
+    goToStop(0);
+    if (routeBar.hidden) $('[data-back]').focus({preventScroll: true});
+    else next.focus({preventScroll: true});
+  }
+  previous.addEventListener('click', () => goToStop(stop - 1));
+  next.addEventListener('click', () => goToStop(stop + 1));
+
+  function previewRoute(button: HTMLElement, plan: Route) {
+    const ids = [...new Set(plan.keys.map(key => stops[key].id))];
+    const draw = () => { if (!current) scene.traceRoute(ids); };
+    const clear = () => scene.traceRoute([]);
+    button.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse') draw(); });
+    button.addEventListener('pointerleave', clear);
+    button.addEventListener('focus', draw);
+    button.addEventListener('blur', clear);
+  }
+  $$('[data-topic]').forEach((button, i) => {
+    previewRoute(button, routes[i]);
+    button.addEventListener('click', () => startGuide(routes[i]));
   });
 
   /* ---------- guided tour ---------- */
@@ -604,6 +727,8 @@ export function initExperience() {
   }
   tourBtn.addEventListener('click', () => {
     if (touring) { stopTour(); close(); return; }
+    stopGuide();
+    if (!chat.hidden) showChat(false);
     touring = true;
     tourBtn.classList.add('is-touring');
     tourBtn.textContent = 'Stop the tour';
@@ -631,12 +756,14 @@ export function initExperience() {
 
   /** Fly to the ship first, so whatever happens next happens in view. */
   function atShip(then: () => void) {
+    stopGuide();
     if (current === 'you') { then(); return; }
     open('you');
     window.setTimeout(then, matchMedia('(prefers-reduced-motion: reduce)').matches ? 250 : 2000);
   }
   function engage() {
     stopTour();
+    stopGuide();
     if (current !== 'you') open('you');
     const wait = scene.warp(); // the camera swings behind the ship first
     if (wait !== null) window.setTimeout(() => audio.sfx('enter'), wait * 1000);
@@ -688,6 +815,7 @@ export function initExperience() {
   }
 
   function showChat(show: boolean) {
+    viewRevision++;
     chat.hidden = !show;
     root.classList.toggle('has-chat', show);
     question.hidden = show;
@@ -698,10 +826,14 @@ export function initExperience() {
   async function ask(q: string) {
     q = q.trim();
     if (!q || busy) return;
+    const suggested = localRoute(q);
+    const travel = travelRequest.test(q) || suggested?.title.toLowerCase() === q.toLowerCase();
+    if (travel && suggested) { startGuide(suggested); return; }
     busy = true;
     stopTour();
     close();
     showChat(true);
+    const revision = viewRevision;
     bubble('user', q);
     // a few Star Trek commands are answered here, without the AI
     const egg = eggFor(q);
@@ -716,11 +848,12 @@ export function initExperience() {
     const out = bubble('ai', '');
     out.classList.add('is-typing');
     let text = '';
+    let plan = suggested;
     try {
       const res = await fetch('/api/chat', {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ messages: history_ }),
+        body: JSON.stringify({ messages: history_.slice(-12), guide: true }),
       });
       if (!res.ok || !res.body) throw new Error(String(res.status));
       const reader = res.body.getReader();
@@ -729,20 +862,39 @@ export function initExperience() {
         const { done, value } = await reader.read();
         if (done) break;
         text += dec.decode(value, { stream: true });
-        out.textContent = text;
+        out.textContent = readGuide(text).text;
         chat.scrollTop = chat.scrollHeight;
       }
+      const answer = readGuide(text + dec.decode());
+      text = answer.text.trim();
+      plan = answer.route ?? suggested;
+      if (!text) throw new Error('Empty response');
     } catch {
       text = 'My AI guide is offline right now. You can book a call or email hello@janakan.xyz, and I’ll reply myself.';
       out.textContent = text;
     }
+    out.textContent = text;
     out.classList.remove('is-typing');
     history_.push({ role: 'assistant', content: text });
     busy = false;
+    if (plan) {
+      const destination = plan;
+      const fly = document.createElement('button');
+      fly.type = 'button';
+      fly.className = 'fly';
+      fly.textContent = destination.keys.length === 1 ? 'Explore ' + destination.title + ' →' : 'Explore ' + destination.keys.length + ' stops →';
+      fly.addEventListener('click', () => startGuide(destination, true));
+      previewRoute(fly, destination);
+      out.append(fly);
+      chat.scrollTop = chat.scrollHeight;
+      // A delayed reply must never pull someone out of a new view.
+      if (travel && revision === viewRevision && root.classList.contains('is-explore')) startGuide(destination, true);
+    }
   }
 
   askForm.addEventListener('submit', (e) => {
     e.preventDefault();
+    if (busy) return;
     const q = input.value;
     input.value = '';
     void ask(q);
@@ -758,7 +910,7 @@ export function initExperience() {
   if (SR) {
     const mic = $('[data-mic]');
     mic.hidden = false;
-    $('[data-hint]').textContent = 'Type, or tap the mic to talk';
+    $('[data-hint]').textContent = 'Choose a tour, type a question or tap the mic';
     let rec: any = null;
     mic.addEventListener('click', () => {
       if (rec) { rec.stop(); return; }
@@ -769,7 +921,7 @@ export function initExperience() {
       rec.onresult = (e: any) => {
         const r = e.results[e.results.length - 1];
         input.value = r[0].transcript;
-        if (r.isFinal) { const q = input.value; input.value = ''; void ask(q); }
+        if (r.isFinal && !busy) { const q = input.value; input.value = ''; void ask(q); }
       };
       rec.onend = () => { mic.classList.remove('is-on'); rec = null; };
       rec.start();

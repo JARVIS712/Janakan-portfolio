@@ -125,6 +125,12 @@ export class GalaxyScene {
   private fxTarget = 1;
   private fxAngle = 0;
   private systems = new THREE.Group();
+  private path = new THREE.Line(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({
+    color: 0xa7cfff, transparent: true, opacity: .82, depthWrite: false, blending: THREE.AdditiveBlending,
+  }));
+  private beacon: THREE.Sprite;
+  private previewIds: string[] = [];
+  guiding = false;
   private bodies = new Map<string, Body>();
   private places = new Map<string, Place>();
   private labels = new Map<string, HTMLElement>();
@@ -202,6 +208,11 @@ export class GalaxyScene {
 
     // solar systems, the nebula, the core and the ship
     const glow = glowTexture();
+    this.beacon = new THREE.Sprite(new THREE.SpriteMaterial({ map: glow, depthWrite: false, blending: THREE.AdditiveBlending }));
+    this.beacon.scale.setScalar(.42);
+    this.path.add(this.beacon);
+    this.path.visible = false;
+    this.systems.add(this.path);
     this.earth = new Earth(glow);
     this.scene.add(this.earth.group);
     this.scene.add(this.systems);
@@ -355,10 +366,12 @@ export class GalaxyScene {
       elev = 20 * DEG;
       azim = Math.atan2(at.x, at.z) + 128 * DEG;
     }
-    if (body.def.founder) {
+    const discovery = id === 'first-light' || id === 'classroom';
+    if (body.def.founder || discovery) {
       const width = this.narrow ? innerWidth : innerWidth - Math.min(576, innerWidth * .44);
       const radius = Math.min(width * .40, innerHeight * (this.narrow ? .225 : .365));
       dist = body.reach * this.pxPerUnit(1) / radius;
+      if (discovery) dist *= 1.12;
       elev = (this.narrow ? 47 : 36) * DEG;
     } else if (this.narrow) dist *= 1.25;
     const halfH = Math.tan((this.camera.fov * DEG) / 2) * dist;
@@ -451,6 +464,24 @@ export class GalaxyScene {
     return pl.f0 + (pl.f1 - pl.f0) * ease(Math.min(1, pl.t));
   }
 
+  /** These arcs live in galaxy space so they stay attached as the camera turns. */
+  traceRoute(ids: string[]) {
+    if (!ids.length && !this.previewIds.length) return;
+    this.previewIds = ids;
+    for (const [id, el] of this.labels) el.classList.toggle('is-linked', ids.includes(id));
+    this.path.visible = ids.length > 1;
+    if (!this.path.visible) return;
+    const points: THREE.Vector3[] = [];
+    const positions = ids.map(id => this.bodies.get(id)!.group.position);
+    for (let i = 1; i < positions.length; i++) {
+      const a = positions[i - 1], b = positions[i];
+      const mid = a.clone().lerp(b, .5).addScaledVector(Y, a.distanceTo(b) * .28);
+      points.push(...new THREE.QuadraticBezierCurve3(a, mid, b).getPoints(64));
+    }
+    this.path.geometry.dispose();
+    this.path.geometry = new THREE.BufferGeometry().setFromPoints(points);
+  }
+
   revealNode(id: string) {
     const b = this.bodies.get(id);
     if (!b) return;
@@ -474,6 +505,7 @@ export class GalaxyScene {
   }
 
   collapse() {
+    this.traceRoute([]);
     this.mode = 'story';
     this.focused = null;
     this.overview = undefined;
@@ -756,12 +788,18 @@ export class GalaxyScene {
         body.group.position.lerpVectors(pl.p0, pl.p1, k);
         body.group.scale.setScalar(pl.s0 + (pl.s1 - pl.s0) * k);
         if (body instanceof StarSystem) {
-          body.setInterest(this.hover === id, this.focused === id, !!company, this.selected, moving ? dt : 1);
+          body.setInterest(this.hover === id || this.previewIds.includes(id), this.focused === id, !!company, this.selected, moving ? dt : 1);
         }
         body.setFade(this.fadeOf(pl));
       }
       if (body instanceof Ship) body.aim(this.tmp.set(0, 0, 0));
       body.update(dt, t, moving, this.camera);
+    }
+    if (this.path.visible) {
+      const points = this.path.geometry.getAttribute('position');
+      const progress = this.reduce ? .5 : (t * .38) % 1;
+      this.beacon.position.fromBufferAttribute(points, Math.floor(progress * (points.count - 1)));
+      this.beacon.visible = !this.reduce;
     }
     this.stepWarpPlan(dt);
 
@@ -903,8 +941,8 @@ export class GalaxyScene {
     // Keep planet names in the part of the sky left uncovered by the detail panel.
     const right = this.narrow ? w : w - Math.min(576, w * .44);
     const world = this.focused && this.bodies.get(this.focused)?.def.founder;
-    const bottom = this.narrow ? h * (world ? .43 : .38) : h;
-    const top = world ? (this.narrow ? 61 : 74) : 6;
+    const bottom = this.narrow ? h * (world ? .43 : .38) : h - (this.guiding ? 95 : 0);
+    const top = this.narrow && this.guiding ? 115 : world ? (this.narrow ? 61 : 74) : 6;
     // Planet labels: each one can sit at one of eight spots around its planet. The planets keep orbiting,
     // so every frame looks for the spots, for all of a system's labels together, that overlap least.
     // Moving a label costs a little, so labels only move when that clearly helps. When two planets pass
